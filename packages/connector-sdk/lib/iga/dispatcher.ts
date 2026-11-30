@@ -2,6 +2,7 @@ import type { OpenIgaConnector } from './connector/builder.ts';
 import * as z from 'zod/mini';
 import { handlerInputOutputSchema } from './connector/validation-schema/connector.account-action-handler.schema.ts';
 import { entitlementHandlerInputOutputSchema } from './connector/validation-schema/connector.entitlement-handler.schema.ts';
+import { identityHandlerInputOutputSchema } from './connector/validation-schema/connector.identity-handler.schema.ts';
 import { installRuntimePolyfills } from '../polyfills/installer.ts';
 import { buildConfig } from '../utils/config.ts';
 import type { ConnectorConfig } from './connector/validation-schema/connector.config.schema.ts';
@@ -10,7 +11,7 @@ import type { ConnectorConfig } from './connector/validation-schema/connector.co
 // its own slot. `kind` disambiguates `read` (both an account-action and an entitlement). `config`
 // carries only the keys the Host scoped to this operation — the isolation boundary lives Host-side.
 const envelopeSchema = z.object({
-    __kind: z.enum(['account-action', 'entitlement']),
+    __kind: z.enum(['account-action', 'entitlement', 'identity']),
     __managedResource: z.string(),
     __type: z.string(),
     config: z.record(z.string(), z.string()),
@@ -38,6 +39,16 @@ const resolveOperation = (
 
         const { input, output } = entitlementHandlerInputOutputSchema[entitlement.type];
         return { handler: entitlement.handler, config: entitlement.config, input, output };
+    }
+
+    if (__kind === 'identity') {
+        const identity = plugin.identityRegistry.get(__managedResource)?.get(__type);
+        if (!identity) {
+            return undefined;
+        }
+
+        const { input, output } = identityHandlerInputOutputSchema[identity.type];
+        return { handler: identity.handler, config: identity.config, input, output };
     }
 
     const action = plugin.accountActionsRegistry.get(__managedResource)?.get(__type);

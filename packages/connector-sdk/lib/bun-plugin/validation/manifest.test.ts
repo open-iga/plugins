@@ -2,12 +2,12 @@ import { describe, it, expect } from 'bun:test';
 import { validateConfigPlaceHolder, validateAndGenerateConnectorManifest } from './manifest.ts';
 import { OpenIgaConnector } from '../../iga/connector/builder.ts';
 import type { ConnectorConfig } from '../../iga/connector/validation-schema/connector.config.schema.ts';
-import type { ConnectorAccountAction } from '../../iga/connector/validation-schema/connector.account-action.schema.ts';
+import type { ConnectorOperation } from '../../iga/connector/validation-schema/connector.operation.schema.ts';
 
 const config = (entries: { name: string; required: boolean }[]): ConnectorConfig =>
     entries.map(({ name, required }) => ({ name, description: name, required }));
 
-const endpoints = (urls: string[]): ConnectorAccountAction['endpoints'] =>
+const endpoints = (urls: string[]): ConnectorOperation['endpoints'] =>
     urls.map((url) => ({ method: 'GET', url, description: 'endpoint' }));
 
 describe('validateConfigPlaceHolder', () => {
@@ -55,6 +55,7 @@ describe('validateAndGenerateConnectorManifest', () => {
 
     it('should throw error when connector settings is invalid', () => {
         const connector = new OpenIgaConnector({
+            type: 'sink',
             // Invalid: name must be a non-empty string
             name: '',
             description: 'desc',
@@ -62,11 +63,14 @@ describe('validateAndGenerateConnectorManifest', () => {
             allowedDomains: ['domain.com'],
         });
 
-        expect(() => validateAndGenerateConnectorManifest(connector)).toThrow(/Validation Failed for connector setting/);
+        expect(() => validateAndGenerateConnectorManifest(connector)).toThrow(
+            /Validation Failed for connector setting/,
+        );
     });
 
     it('should throw error when connector action details are invalid', () => {
         const connector = new OpenIgaConnector({
+            type: 'sink',
             name: 'connector',
             description: 'desc',
             config: [{ name: 'REGION', description: 'region', required: true }],
@@ -84,8 +88,49 @@ describe('validateAndGenerateConnectorManifest', () => {
         );
     });
 
+    it('should enforce the operations allowed for each connector type', () => {
+        const settings = { name: 'connector', description: 'desc', config: [], allowedDomains: ['domain.com'] };
+        const operation = {
+            type: 'list' as const,
+            description: 'list',
+            endpoints: endpoints(['https://domain.com']),
+            handler: () => ({}) as never,
+        };
+        const source = new OpenIgaConnector({ ...settings, type: 'source' });
+        const sink = new OpenIgaConnector({ ...settings, type: 'sink' });
+
+        // @ts-expect-error a source connector cannot register account actions
+        source.registerAccountActions('employee', operation);
+        // @ts-expect-error a sink connector cannot register identities
+        sink.registerIdentities('employee', operation);
+
+        expect(() => validateAndGenerateConnectorManifest(source)).toThrow(/source connector cannot register/);
+        expect(() => validateAndGenerateConnectorManifest(sink)).toThrow(/sink connector cannot register/);
+    });
+
+    it('should list the identities of a source connector in the manifest', () => {
+        const connector = new OpenIgaConnector({
+            type: 'source',
+            name: 'connector',
+            description: 'desc',
+            config: [],
+            allowedDomains: ['domain.com'],
+        }).registerIdentities('employee', {
+            type: 'list',
+            description: 'list employees',
+            endpoints: endpoints(['https://domain.com']),
+            handler: () => ({ identities: [] }),
+        });
+
+        const manifest = validateAndGenerateConnectorManifest(connector);
+
+        expect(manifest.type).toBe('source');
+        expect(Object.keys(manifest.identities)).toEqual(['employee']);
+    });
+
     it('should generate a manifest for a valid connector', () => {
         const connector = new OpenIgaConnector({
+            type: 'sink',
             name: 'connector',
             description: 'desc',
             config: [{ name: 'REGION', description: 'region', required: true }],

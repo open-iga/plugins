@@ -1,12 +1,17 @@
 import {
-    type ConnectorAccountAction,
     connectorAccountActionSchema,
-} from '../../iga/connector/validation-schema/connector.account-action.schema.ts';
-import { connectorEntitlementSchema } from '../../iga/connector/validation-schema/connector.entitlement.schema.ts';
+    connectorEntitlementSchema,
+    connectorIdentitySchema,
+    type ConnectorOperation,
+} from '../../iga/connector/validation-schema/connector.operation.schema.ts';
 import { z } from 'zod/mini';
 import type { ConnectorConfig } from '../../iga/connector/validation-schema/connector.config.schema.ts';
 import { OpenIgaConnector } from '../../iga/connector/builder.ts';
-import { connectorSettingsSchema } from '../../iga/connector/validation-schema/connector.settings.schema.ts';
+import {
+    type ConnectorSettings,
+    type ConnectorType,
+    connectorSettingsSchema,
+} from '../../iga/connector/validation-schema/connector.settings.schema.ts';
 
 /**
  * Config Template Placeholders regex
@@ -15,17 +20,19 @@ const CONFIG_PLACEHOLDERS = /\{\{\s*([A-Za-z0-9_-]+)\s*\}\}/g;
 
 // One primitive (create/enable/.../grant/...) as exposed in the manifest. The managed
 // resource and the operation type are the keys, so they are not repeated inside.
-type ManifestOperation = Pick<z.infer<typeof connectorAccountActionSchema>, 'description' | 'endpoints' | 'config'>;
+type ManifestOperation = Pick<ConnectorOperation, 'description' | 'endpoints' | 'config'>;
 
 // Keyed by managed resource, then by operation type:
 //   actions: { "iam-user": { "create": {...}, "enable": {...} } }
 type Manifest = {
+    type: ConnectorType;
     name: string;
     description: string;
     config: ConnectorConfig;
     allowedDomains: string[];
     actions: Record<string, Record<string, ManifestOperation>>;
     entitlements: Record<string, Record<string, ManifestOperation>>;
+    identities: Record<string, Record<string, ManifestOperation>>;
 };
 
 /**
@@ -36,7 +43,7 @@ export const validateConfigPlaceHolder = ({
     endpoints,
     config,
 }: {
-    endpoints: ConnectorAccountAction['endpoints'];
+    endpoints: ConnectorOperation['endpoints'];
     config: ConnectorConfig;
 }) => {
     const userDefinedConfigSet = new Map(config.map(({ name, required }) => [name, required]));
@@ -65,6 +72,41 @@ export const validateConfigPlaceHolder = ({
     }
 };
 
+// Validates one registry and shapes it as managed resource → operation type → operation.
+const buildManifestOperations = ({
+    kind,
+    registry,
+    schema,
+    connectorConfig,
+}: {
+    kind: string;
+    registry: Map<string, Map<string, unknown>>;
+    schema: typeof connectorAccountActionSchema | typeof connectorEntitlementSchema | typeof connectorIdentitySchema;
+    connectorConfig: ConnectorSettings['config'];
+}): Record<string, Record<string, ManifestOperation>> => {
+    // Null-prototype records: managedResource is an arbitrary key, so `actions["__proto__"]` etc.
+    // must not resolve to an inherited value (would drop the op and mutate Object.prototype).
+    const operations: Record<string, Record<string, ManifestOperation>> = Object.create(null);
+
+    for (const [managedResource, operationByType] of registry) {
+        for (const [type, operation] of operationByType) {
+            const result = schema.safeParse(operation);
+            if (!result.success) {
+                throw new Error(
+                    `Validation failed for ${kind} type ${type} in the managed resource ${managedResource}. Reason: ${z.prettifyError(result.error)}`,
+                );
+            }
+
+            const { endpoints, description, config } = result.data;
+
+            validateConfigPlaceHolder({ endpoints, config: [...connectorConfig, ...(config ?? [])] });
+            (operations[managedResource] ??= {})[type] = { endpoints, description, config: config ?? [] };
+        }
+    }
+
+    return operations;
+};
+
 /**
  * There are two levels of validation: build and runtime
  * Build-time validates the registry. Runtime is part of dispatcher that sits between the host and the connector
@@ -79,53 +121,40 @@ export const validateAndGenerateConnectorManifest = (connector: unknown): Manife
         throw new Error(`Validation Failed for connector setting. Reason: ${z.prettifyError(settingsResult.error)}`);
     }
 
-    const { name, config, description, allowedDomains } = settingsResult.data;
-    // Null-prototype records: managedResource is an arbitrary key, so `actions["__proto__"]` etc.
-    // must not resolve to an inherited value (would drop the op and mutate Object.prototype).
-    const manifest: Manifest = {
+    const { type, name, config, description, allowedDomains } = settingsResult.data;
+
+    // The register methods are typed per connector type; this catches casts and untyped connectors.
+    const sinkOperationCount = connector.accountActionsRegistry.size + connector.entitlementRegistry.size;
+    const mismatchedCount = type === 'source' ? sinkOperationCount : connector.identityRegistry.size;
+    if (mismatchedCount > 0) {
+        throw new Error(
+            `A ${type} connector cannot register ${type === 'source' ? 'account actions or entitlements' : 'identities'}`,
+        );
+    }
+
+    return {
+        type,
         name,
         description,
         config,
         allowedDomains,
-        actions: Object.create(null),
-        entitlements: Object.create(null),
+        actions: buildManifestOperations({
+            kind: 'action',
+            registry: connector.accountActionsRegistry,
+            schema: connectorAccountActionSchema,
+            connectorConfig: config,
+        }),
+        entitlements: buildManifestOperations({
+            kind: 'entitlement',
+            registry: connector.entitlementRegistry,
+            schema: connectorEntitlementSchema,
+            connectorConfig: config,
+        }),
+        identities: buildManifestOperations({
+            kind: 'identity',
+            registry: connector.identityRegistry,
+            schema: connectorIdentitySchema,
+            connectorConfig: config,
+        }),
     };
-
-    for (const [managedResource, accountActionConfig] of connector.accountActionsRegistry) {
-        for (const [actionType, action] of accountActionConfig) {
-            const result = connectorAccountActionSchema.safeParse(action);
-            if (!result.success) {
-                throw new Error(
-                    `Validation failed for action type ${actionType} in the managed resource ${managedResource}. Reason: ${z.prettifyError(result.error)}`,
-                );
-            }
-
-            const { endpoints, description, config } = result.data;
-
-            validateConfigPlaceHolder({ endpoints, config: [...settingsResult.data.config, ...(config ?? [])] });
-            (manifest.actions[managedResource] ??= {})[actionType] = { endpoints, description, config: config ?? [] };
-        }
-    }
-
-    for (const [managedResource, entitlementConfig] of connector.entitlementRegistry) {
-        for (const [entitlementType, entitlement] of entitlementConfig) {
-            const result = connectorEntitlementSchema.safeParse(entitlement);
-            if (!result.success) {
-                throw new Error(
-                    `Validation failed for entitlement type ${entitlementType} in the managed resource ${managedResource}. Reason: ${z.prettifyError(result.error)}`,
-                );
-            }
-
-            const { endpoints, description, config } = result.data;
-
-            validateConfigPlaceHolder({ endpoints, config: [...settingsResult.data.config, ...(config ?? [])] });
-            (manifest.entitlements[managedResource] ??= {})[entitlementType] = {
-                endpoints,
-                description,
-                config: config ?? [],
-            };
-        }
-    }
-
-    return manifest;
 };

@@ -33,11 +33,18 @@ bun run typecheck  # type-check app and test sources
 ## Writing a connector
 
 A connector is plain TypeScript that defines its capabilities against `@open-iga/connector-sdk` and
-is compiled to WASM by the same toolchain. It declares:
+is compiled to WASM by the same toolchain. Its `type` is either `sink` (a system OpenIGA provisions
+into) or `source` (a system of record OpenIGA reads people from).
+
+A `sink` connector declares:
 
 - **Account actions** — lifecycle operations on a managed resource (`create`, `read`, `update`,
   `enable`, `disable`, `delete`).
 - **Entitlements** — `discover`, `grant`, `revoke` and `read` for assignable permissions (e.g. IAM groups).
+
+A `source` connector declares:
+
+- **Identities** — a paged `list` of people (e.g. employees).
 
 See `connectors/aws` for a complete reference implementation.
 
