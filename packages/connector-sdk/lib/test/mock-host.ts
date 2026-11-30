@@ -7,11 +7,16 @@ import type { OpenIgaConnector, RuntimeConfig } from '../iga/connector/builder.t
 import * as path from 'node:path';
 import { OUT_DIR } from '../cli/compile.ts';
 import type { ConnectorConfig } from '../iga/connector/validation-schema/connector.config.schema.ts';
-import type { ConnectorAccountAction } from '../iga/connector/validation-schema/connector.account-action.schema.ts';
-import type { ConnectorEntitlement } from '../iga/connector/validation-schema/connector.entitlement.schema.ts';
+import type {
+    ConnectorAccountAction,
+    ConnectorEntitlement,
+    ConnectorIdentity,
+    ConnectorOperation,
+} from '../iga/connector/validation-schema/connector.operation.schema.ts';
 import { z } from 'zod/mini';
 import type { handlerInputOutputSchema } from '../iga/connector/validation-schema/connector.account-action-handler.schema.ts';
 import type { entitlementHandlerInputOutputSchema } from '../iga/connector/validation-schema/connector.entitlement-handler.schema.ts';
+import type { identityHandlerInputOutputSchema } from '../iga/connector/validation-schema/connector.identity-handler.schema.ts';
 import type { LogLevel } from '@extism/extism';
 import { createFetchProxy } from './mock-fetch.ts';
 import { emailPayloadSchema, type EmailPayload } from '../iga/capabilities/email.schema.ts';
@@ -22,6 +27,10 @@ export type MockedHostResult<Type extends ConnectorAccountAction['type']> =
 
 export type MockedEntitlementResult<Type extends ConnectorEntitlement['type']> =
     | { ok: true; output: z.infer<(typeof entitlementHandlerInputOutputSchema)[Type]['output']> }
+    | { ok: false; error: string };
+
+export type MockedIdentityResult<Type extends ConnectorIdentity['type']> =
+    | { ok: true; output: z.infer<(typeof identityHandlerInputOutputSchema)[Type]['output']> }
     | { ok: false; error: string };
 
 export type MockedHost = {
@@ -38,6 +47,11 @@ export type MockedHost = {
         type: Type,
         input?: z.infer<(typeof entitlementHandlerInputOutputSchema)[Type]['input']>,
     ) => Promise<MockedEntitlementResult<Type>>;
+    callIdentities: <Type extends ConnectorIdentity['type']>(
+        managedResource: string,
+        type: Type,
+        input: z.infer<(typeof identityHandlerInputOutputSchema)[Type]['input']>,
+    ) => Promise<MockedIdentityResult<Type>>;
     hostFunctions: {
         sentEmails: EmailPayload[];
     };
@@ -92,10 +106,16 @@ export const createMockedHost = async <const Config extends ConnectorConfig>({
                             ...(headers && { headers }),
                             ...(body && { body }),
                         });
-                        return callContext.store(JSON.stringify({ status: response.status, body: await response.text() }));
+                        return callContext.store(
+                            JSON.stringify({ status: response.status, body: await response.text() }),
+                        );
                     } catch (err) {
                         return callContext.store(
-                            JSON.stringify({ status: 403, body: '', error: err instanceof Error ? err.message : String(err) }),
+                            JSON.stringify({
+                                status: 403,
+                                body: '',
+                                error: err instanceof Error ? err.message : String(err),
+                            }),
                         );
                     }
                 },
@@ -111,48 +131,43 @@ export const createMockedHost = async <const Config extends ConnectorConfig>({
         },
     });
 
+    const dispatch = async (
+        kind: 'account-action' | 'entitlement' | 'identity',
+        registry: Map<string, Map<string, { endpoints: ConnectorOperation['endpoints'] }>>,
+        managedResource: string,
+        type: string,
+        input: unknown,
+    ) => {
+        proxy.setAllowedEndpoint(registry.get(managedResource)?.get(type)?.endpoints ?? []);
+
+        const out = await wasmPlugin.call(
+            'dispatch',
+            JSON.stringify({
+                __kind: kind,
+                __managedResource: managedResource,
+                __type: type,
+                config,
+                input,
+            }),
+        );
+        if (!out) {
+            return { ok: false as const, error: 'no output' };
+        }
+
+        const parsed = out.json();
+
+        return 'error' in parsed
+            ? { ok: false as const, error: String(parsed.error) }
+            : { ok: true as const, output: parsed };
+    };
+
     return {
-        callAccountActions: async (managedResource, type, input) => {
-            proxy.setAllowedEndpoint(plugin.accountActionsRegistry.get(managedResource)?.get(type)?.endpoints ?? []);
-
-            const out = await wasmPlugin.call(
-                'dispatch',
-                JSON.stringify({
-                    __kind: 'account-action',
-                    __managedResource: managedResource,
-                    __type: type,
-                    config,
-                    input,
-                }),
-            );
-            if (!out) {
-                return { ok: false, error: 'no output' };
-            }
-
-            const parsed = out.json();
-            return 'error' in parsed ? { ok: false, error: String(parsed.error) } : { ok: true, output: parsed };
-        },
-
-        callEntitlements: async (managedResource, type, input) => {
-            proxy.setAllowedEndpoint(plugin.entitlementRegistry.get(managedResource)?.get(type)?.endpoints ?? []);
-
-            const out = await wasmPlugin.call(
-                'dispatch',
-                JSON.stringify({
-                    __kind: 'entitlement',
-                    __managedResource: managedResource,
-                    __type: type,
-                    config,
-                    input: input ?? {},
-                }),
-            );
-            if (!out) {
-                return { ok: false, error: 'no output' };
-            }
-
-            const parsed = out.json();
-            return 'error' in parsed ? { ok: false, error: String(parsed.error) } : { ok: true, output: parsed };
-        },
+        callAccountActions: (managedResource, type, input) =>
+            dispatch('account-action', plugin.accountActionsRegistry, managedResource, type, input),
+        callEntitlements: (managedResource, type, input) =>
+            dispatch('entitlement', plugin.entitlementRegistry, managedResource, type, input ?? {}),
+        callIdentities: (managedResource, type, input) =>
+            dispatch('identity', plugin.identityRegistry, managedResource, type, input),
 
         hostFunctions: { sentEmails },
         close: () => wasmPlugin.close(),

@@ -10,6 +10,7 @@ import { registerIamUserGroupsRevoke } from './entitlements/iam-user-groups/revo
 import { registerIamUserGroupsRead } from './entitlements/iam-user-groups/read.ts';
 
 export const awsConnector = new OpenIgaConnector({
+    type: 'sink',
     name: 'AWS',
     description: 'AWS plugin for OpenIGA core',
     config: [

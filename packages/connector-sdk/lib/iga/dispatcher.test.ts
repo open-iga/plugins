@@ -28,6 +28,7 @@ const buildPlugin = (
     config: ConnectorConfig = [],
 ) =>
     new OpenIgaConnector({
+        type: 'sink',
         name: 'connector',
         description: 'desc',
         config,
@@ -66,7 +67,13 @@ describe('createRuntimeDispatcher', () => {
 
     it('should throw error if the routing target is missing in the registry', async () => {
         const dispatch = createRuntimeDispatcher(buildPlugin());
-        setHostInput({ __kind: 'account-action', __managedResource: 'unknown', __type: 'create', config: {}, input: validInput });
+        setHostInput({
+            __kind: 'account-action',
+            __managedResource: 'unknown',
+            __type: 'create',
+            config: {},
+            input: validInput,
+        });
 
         const code = await dispatch();
 
@@ -77,7 +84,11 @@ describe('createRuntimeDispatcher', () => {
     it('should throw error if the input in handler is invalid', async () => {
         const dispatch = createRuntimeDispatcher(buildPlugin());
         // email is not a valid email address
-        setHostInput({ ...routing, config: {}, input: { tenant: { id: 'tenant-1' }, email: 'not-an-email', firstname: 'test', lastname: 'user' } });
+        setHostInput({
+            ...routing,
+            config: {},
+            input: { tenant: { id: 'tenant-1' }, email: 'not-an-email', firstname: 'test', lastname: 'user' },
+        });
 
         const code = await dispatch();
 
@@ -87,7 +98,10 @@ describe('createRuntimeDispatcher', () => {
 
     it('should throw error if the required config from the connector is missing', async () => {
         const dispatch = createRuntimeDispatcher(
-            buildPlugin(() => ({ accountId: 'user-1' }) as never, [{ name: 'REGION', description: 'region', required: true }]),
+            buildPlugin(
+                () => ({ accountId: 'user-1' }) as never,
+                [{ name: 'REGION', description: 'region', required: true }],
+            ),
         );
         setHostInput({ ...routing, config: {}, input: validInput });
         // REGION intentionally left out of the envelope config
@@ -115,7 +129,11 @@ describe('createRuntimeDispatcher', () => {
                 ({ config, input }) => {
                     expect(config).toEqual({ REGION: 'us-east-1' });
                     expect(input.email).toBe(validInput.email);
-                    return { accountId: 'user-1', created: false, metadata: { region: (config as { REGION: string }).REGION } } as never;
+                    return {
+                        accountId: 'user-1',
+                        created: false,
+                        metadata: { region: (config as { REGION: string }).REGION },
+                    } as never;
                 },
                 [{ name: 'REGION', description: 'region', required: true }],
             ),
@@ -130,6 +148,7 @@ describe('createRuntimeDispatcher', () => {
 
     it('should dispatch a paged account list', async () => {
         const plugin = new OpenIgaConnector({
+            type: 'sink',
             name: 'connector',
             description: 'desc',
             config: [],
@@ -155,5 +174,35 @@ describe('createRuntimeDispatcher', () => {
 
         expect(code).toBe(0);
         expect(readHostOutput().nextCursor).toBe('p2');
+    });
+
+    it('should dispatch a paged identity list', async () => {
+        const plugin = new OpenIgaConnector({
+            type: 'source',
+            name: 'connector',
+            description: 'desc',
+            config: [],
+            allowedDomains: ['domain.com'],
+        }).registerIdentities('employee', {
+            type: 'list',
+            description: 'list employees',
+            endpoints: [{ method: 'GET', url: 'https://domain.com', description: 'endpoint' }],
+            handler: ({ input }) => ({
+                identities: [{ identityId: 'e-1', status: 'pending', firstname: 'test', lastname: 'user' }],
+                nextCursor: `${input.cursor}-next`,
+            }),
+        });
+        setHostInput({
+            __kind: 'identity',
+            __managedResource: 'employee',
+            __type: 'list',
+            config: {},
+            input: { tenant: { id: 'tenant-1' }, cursor: 'p1' },
+        });
+
+        const code = await createRuntimeDispatcher(plugin)();
+
+        expect(code).toBe(0);
+        expect(readHostOutput()).toMatchObject({ identities: [{ identityId: 'e-1' }], nextCursor: 'p1-next' });
     });
 });
