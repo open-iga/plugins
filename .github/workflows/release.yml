@@ -57,7 +57,7 @@ jobs:
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                  TAG="@open-iga/aws@$(jq -r .version connectors/aws/package.json)"
+                  TAG="@open-iga/aws-sink@$(jq -r .version connectors/aws/package.json)"
                   if gh release view "$TAG" >/dev/null 2>&1; then
                       echo "Release $TAG already exists; nothing to do."
                       exit 0

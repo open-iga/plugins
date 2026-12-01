@@ -10,10 +10,11 @@ against the connector SDK, which compiles them to WASM modules using [Extism](ht
 
 This is a [Bun workspaces](https://bun.sh/docs/install/workspaces) monorepo.
 
-| Path                     | Package                   | Role                                                                             |
-| ------------------------ | ------------------------- | -------------------------------------------------------------------------------- |
-| `packages/connector-sdk` | `@open-iga/connector-sdk` | Build toolchain + runtime that connector authors depend on; compiles TS to WASM. |
-| `connectors/aws`         | `aws`                     | AWS connector built on the SDK — account actions (IAM users) and entitlements.   |
+| Path                         | Package                     | Role                                                                             |
+| ---------------------------- | --------------------------- | -------------------------------------------------------------------------------- |
+| `packages/connector-sdk`     | `@open-iga/connector-sdk`   | Build toolchain + runtime that connector authors depend on; compiles TS to WASM. |
+| `connectors/aws`             | `@open-iga/aws-sink`        | AWS connector built on the SDK — account actions (IAM users) and entitlements.   |
+| `source-connectors/personio` | `@open-iga/personio-source` | Personio source connector — lists employees.                                     |
 
 ## Getting started
 
@@ -59,6 +60,3 @@ See `connectors/aws` for a complete reference implementation.
     - Linear
     - Mattermost
     - Slack
-
-- Following source connectors are planned to be added
-    - Personio

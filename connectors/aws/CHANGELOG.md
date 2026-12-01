@@ -1,4 +1,4 @@
-# @open-iga/aws
+# @open-iga/aws-sink
 
 ## 0.6.0
 

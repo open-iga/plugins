@@ -16,8 +16,8 @@
       },
     },
     "connectors/aws": {
-      "name": "@open-iga/aws",
-      "version": "0.4.0",
+      "name": "@open-iga/aws-sink",
+      "version": "0.6.0",
       "dependencies": {
         "@aws-sdk/client-iam": "catalog:",
         "@aws-sdk/client-sts": "catalog:",
@@ -44,6 +44,19 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "bun-types": "catalog:",
+      },
+    },
+    "source-connectors/personio": {
+      "name": "@open-iga/personio-source",
+      "version": "0.0.0",
+      "dependencies": {
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@open-iga/connector-sdk": "workspace:*",
+        "@types/bun": "catalog:",
+        "bun-types": "catalog:",
+        "typescript": "catalog:",
       },
     },
   },
@@ -157,9 +170,11 @@
 
     "@noble/hashes": ["@noble/hashes@2.2.0", "", {}, "sha512-IYqDGiTXab6FniAgnSdZwgWbomxpy9FtYvLKs7wCUs2a8RkITG+DFGO1DM9cr+E3/RgADRpFjrKVaJ1z6sjtEg=="],
 
-    "@open-iga/aws": ["@open-iga/aws@workspace:connectors/aws"],
+    "@open-iga/aws-sink": ["@open-iga/aws-sink@workspace:connectors/aws"],
 
     "@open-iga/connector-sdk": ["@open-iga/connector-sdk@workspace:packages/connector-sdk"],
+
+    "@open-iga/personio-source": ["@open-iga/personio-source@workspace:source-connectors/personio"],
 
     "@oxfmt/binding-android-arm-eabi": ["@oxfmt/binding-android-arm-eabi@0.61.0", "", { "os": "android", "cpu": "arm" }, "sha512-BaS+1OVvg9sr+Xav0+KdWedQRcAzrdoEcwMZeqoc2F6ieC1s/t5eM35YQoRPQ7vAqkZ+p3tbQb1r9I9mrV5oGA=="],
 
