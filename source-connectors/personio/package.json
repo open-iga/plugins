@@ -1,0 +1,20 @@
+{
+    "name": "@open-iga/personio-source",
+    "version": "0.0.0",
+    "type": "module",
+    "scripts": {
+        "compile": "open-iga compile --entryPoint src/personio-connector.ts",
+        "test": "bun test",
+        "compile-and-test": "bun run compile && bun run test",
+        "typecheck": "bun --check"
+    },
+    "dependencies": {
+        "zod": "catalog:"
+    },
+    "devDependencies": {
+        "@open-iga/connector-sdk": "workspace:*",
+        "@types/bun": "catalog:",
+        "bun-types": "catalog:",
+        "typescript": "catalog:"
+    }
+}

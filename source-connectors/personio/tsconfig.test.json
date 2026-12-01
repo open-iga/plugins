@@ -1,0 +1,8 @@
+{
+    "extends": ["../../tsconfig.json", "@open-iga/connector-sdk/tsconfig.connector.json"],
+    "include": ["e2e"],
+    "compilerOptions": {
+        "lib": ["esnext"],
+        "types": ["bun", "bun-types/test-globals"]
+    }
+}

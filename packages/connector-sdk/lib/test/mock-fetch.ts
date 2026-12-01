@@ -5,6 +5,21 @@ import type { ConnectorOperation } from '../iga/connector/validation-schema/conn
  * */
 const CONFIG_PLACEHOLDERS = /\{\{\s*([A-Za-z0-9_-]+)\s*\}\}/g;
 
+// A `{name}` path segment in a declared endpoint matches any one segment. The URL parser escapes the braces.
+const PATH_PARAMETER = /^%7B\w+%7D$/;
+
+const matchesPath = (declaredPath: string, targetPath: string) => {
+    const declared = declaredPath.split('/');
+    const target = targetPath.split('/');
+
+    return (
+        declared.length === target.length &&
+        declared.every((segment, index) =>
+            PATH_PARAMETER.test(segment) ? target[index] !== '' : segment === target[index],
+        )
+    );
+};
+
 /**
  * Host functionality: Every handler must specify the endpoint upfront. After approval, only these endpoint are allowed
  * The same is applicable for testing
@@ -44,7 +59,7 @@ export const createFetchProxy = (mockUpstream: string, config: Record<string, un
                     targetMethod.toUpperCase() === method.toUpperCase() &&
                     userDefinedUrl.protocol === targetUrl.protocol &&
                     userDefinedUrl.host === targetUrl.host &&
-                    userDefinedUrl.pathname === targetUrl.pathname
+                    matchesPath(userDefinedUrl.pathname, targetUrl.pathname)
                 );
             });
 

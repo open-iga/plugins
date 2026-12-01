@@ -3,6 +3,7 @@
     "workspaces": {
         "packages": [
             "connectors/*",
+            "source-connectors/*",
             "packages/*"
         ],
         "catalog": {

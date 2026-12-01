@@ -1,5 +1,5 @@
 {
-    "name": "@open-iga/aws",
+    "name": "@open-iga/aws-sink",
     "version": "0.6.0",
     "type": "module",
     "scripts": {
