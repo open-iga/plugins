@@ -1,0 +1,42 @@
+name: Package CI
+
+on:
+    workflow_call:
+        inputs:
+            package:
+                description: Workspace package name to check
+                required: true
+                type: string
+            path:
+                description: Package directory, relative to the repo root
+                required: true
+                type: string
+
+permissions:
+    contents: read
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        env:
+            PACKAGE: ${{ inputs.package }}
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: Install tools and dependencies, then compile
+              uses: ./.github/actions/compile
+              with:
+                  command: bunx turbo run compile --filter="$PACKAGE"
+
+            - name: Lint
+              env:
+                  PACKAGE_PATH: ${{ inputs.path }}
+              run: bunx oxlint "$PACKAGE_PATH"
+
+            # turbo also runs each task for whatever the package depends on
+            - name: Typecheck
+              run: bunx turbo run typecheck --filter="$PACKAGE"
+
+            # test depends on compile, which turbo replays from the cache of the compile step
+            - name: Test
+              run: bunx turbo run test --filter="$PACKAGE"
