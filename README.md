@@ -13,7 +13,7 @@ This is a [Bun workspaces](https://bun.sh/docs/install/workspaces) monorepo.
 | Path                         | Package                     | Role                                                                             |
 | ---------------------------- | --------------------------- | -------------------------------------------------------------------------------- |
 | `packages/connector-sdk`     | `@open-iga/connector-sdk`   | Build toolchain + runtime that connector authors depend on; compiles TS to WASM. |
-| `connectors/aws`             | `@open-iga/aws-sink`        | AWS connector built on the SDK — account actions (IAM users) and entitlements.   |
+| `sink-connectors/aws`             | `@open-iga/aws-sink`        | AWS connector built on the SDK — account actions (IAM users) and entitlements.   |
 | `source-connectors/personio` | `@open-iga/personio-source` | Personio source connector — lists employees.                                     |
 
 ## Getting started
@@ -23,7 +23,7 @@ bun install        # install workspace dependencies
 bun run test       # build + test every workspace (via turbo)
 ```
 
-Per connector (e.g. `connectors/aws`):
+Per connector (e.g. `sink-connectors/aws`):
 
 ```sh
 bun run compile    # compile the connector to a .wasm module (open-iga compile)
@@ -47,7 +47,7 @@ A `source` connector declares:
 
 - **Identities** — a paged `list` of people (e.g. employees).
 
-See `connectors/aws` for a complete reference implementation.
+See `sink-connectors/aws` for a complete reference implementation.
 
 ## Roadmap
 

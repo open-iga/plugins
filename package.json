@@ -2,7 +2,7 @@
     "name": "@open-iga/plugins",
     "workspaces": {
         "packages": [
-            "connectors/*",
+            "sink-connectors/*",
             "source-connectors/*",
             "packages/*"
         ],

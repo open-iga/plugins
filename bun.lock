@@ -15,21 +15,6 @@
         "typescript": "catalog:",
       },
     },
-    "connectors/aws": {
-      "name": "@open-iga/aws-sink",
-      "version": "0.6.0",
-      "dependencies": {
-        "@aws-sdk/client-iam": "catalog:",
-        "@aws-sdk/client-sts": "catalog:",
-      },
-      "devDependencies": {
-        "@open-iga/connector-sdk": "workspace:*",
-        "@types/bun": "catalog:",
-        "bun-types": "catalog:",
-        "testcontainers": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "packages/connector-sdk": {
       "name": "@open-iga/connector-sdk",
       "version": "0.0.1",
@@ -44,6 +29,21 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "bun-types": "catalog:",
+      },
+    },
+    "sink-connectors/aws": {
+      "name": "@open-iga/aws-sink",
+      "version": "0.6.0",
+      "dependencies": {
+        "@aws-sdk/client-iam": "catalog:",
+        "@aws-sdk/client-sts": "catalog:",
+      },
+      "devDependencies": {
+        "@open-iga/connector-sdk": "workspace:*",
+        "@types/bun": "catalog:",
+        "bun-types": "catalog:",
+        "testcontainers": "catalog:",
+        "typescript": "catalog:",
       },
     },
     "source-connectors/personio": {
@@ -170,7 +170,7 @@
 
     "@noble/hashes": ["@noble/hashes@2.2.0", "", {}, "sha512-IYqDGiTXab6FniAgnSdZwgWbomxpy9FtYvLKs7wCUs2a8RkITG+DFGO1DM9cr+E3/RgADRpFjrKVaJ1z6sjtEg=="],
 
-    "@open-iga/aws-sink": ["@open-iga/aws-sink@workspace:connectors/aws"],
+    "@open-iga/aws-sink": ["@open-iga/aws-sink@workspace:sink-connectors/aws"],
 
     "@open-iga/connector-sdk": ["@open-iga/connector-sdk@workspace:packages/connector-sdk"],
 
