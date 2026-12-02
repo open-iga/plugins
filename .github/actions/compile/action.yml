@@ -1,0 +1,57 @@
+name: Compile Extism JS plugin
+description: >-
+    Install extism-js and Bun, install the project's dependencies, then run the compile command.
+    Linux x86_64 runners only. Check out your code first.
+
+inputs:
+    command:
+        description: Shell command that compiles the plugin
+        required: false
+        default: bun run compile
+    bun-version:
+        description: Bun version to install
+        required: false
+        default: 1.4.5
+    working-directory:
+        description: Directory to install dependencies and compile in
+        required: false
+        default: .
+
+runs:
+    using: composite
+    steps:
+        - name: Install extism-js - Linux x86_64
+          shell: bash
+          # The installer unpacks binaryen into the current directory, so keep it out of the checkout
+          working-directory: ${{ runner.temp }}
+          env:
+              # Single source of truth for the version. Must stay compatible with the catalog's @extism/extism
+              # runtime: js-pdk > 1.5.1 emits wasm that 2.0.0-rc13 cannot parse. Bump the checksums with it.
+              EXTISM_JS_TAG: v1.5.1
+              # Verifies the installer at that tag before it runs
+              INSTALLER_SHA256: c395d700898249a49c54072950fbd2d0e4d3719acf5b4390f1cb142680ec1f05
+              # The installer downloads the extism-js binary separately (unverified), so also pin the installed
+              # binary (Linux x86_64 asset). A changed release asset fails here, before it ever runs.
+              EXTISM_JS_SHA256: 4552ee7385d2f0583363448c9e45aa733dec8d7edac8d646b69ee1271ad09483
+          run: |
+              curl -fLs "https://raw.githubusercontent.com/extism/js-pdk/${EXTISM_JS_TAG}/install.sh" -o extism-install.sh
+              echo "${INSTALLER_SHA256}  extism-install.sh" | sha256sum -c -
+              bash extism-install.sh "$EXTISM_JS_TAG"
+              echo "${EXTISM_JS_SHA256}  $(command -v extism-js)" | sha256sum -c -
+
+        - uses: oven-sh/setup-bun@v2
+          name: Setup Bun
+          with:
+              bun-version: ${{ inputs.bun-version }}
+
+        - name: Install dependencies
+          shell: bash
+          working-directory: ${{ inputs.working-directory }}
+          run: bun install --frozen-lockfile
+
+        - name: Compile Connector
+          shell: bash
+          working-directory: ${{ inputs.working-directory }}
+          env:
+              COMMAND: ${{ inputs.command }}
+          run: bash -eo pipefail -c "$COMMAND"

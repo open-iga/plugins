@@ -1,6 +1,13 @@
 {
     "$schema": "https://turborepo.dev/schema.json",
     "ui": "tui",
+    "globalDependencies": [
+        "tsconfig.json",
+        "oxlint.config.ts",
+        ".github/actions/**",
+        ".github/workflows/**",
+        "scripts/**"
+    ],
     "tasks": {
         "test": {
             "dependsOn": ["^test", "compile"]

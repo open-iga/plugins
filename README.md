@@ -13,7 +13,7 @@ This is a [Bun workspaces](https://bun.sh/docs/install/workspaces) monorepo.
 | Path                         | Package                     | Role                                                                             |
 | ---------------------------- | --------------------------- | -------------------------------------------------------------------------------- |
 | `packages/connector-sdk`     | `@open-iga/connector-sdk`   | Build toolchain + runtime that connector authors depend on; compiles TS to WASM. |
-| `sink-connectors/aws`             | `@open-iga/aws-sink`        | AWS connector built on the SDK — account actions (IAM users) and entitlements.   |
+| `sink-connectors/aws`        | `@open-iga/aws-sink`        | AWS connector built on the SDK — account actions (IAM users) and entitlements.   |
 | `source-connectors/personio` | `@open-iga/personio-source` | Personio source connector — lists employees.                                     |
 
 ## Getting started
@@ -29,6 +29,28 @@ Per connector (e.g. `sink-connectors/aws`):
 bun run compile    # compile the connector to a .wasm module (open-iga compile)
 bun run test       # compile, then run the test suite
 bun run typecheck  # type-check app and test sources
+```
+
+## CI
+
+Pull requests run the [PR workflow](.github/workflows/pr.yml): it asks turbo for the changed packages and everything
+that depends on them, then runs [Package CI](.github/workflows/package-ci.yml) (compile, lint, typecheck, test) once
+per package. Changing the root `tsconfig.json`, `oxlint.config.ts`, `turbo.json`, `scripts/` or the CI files checks every package.
+
+### Compile action for other repositories
+
+The [compile action](.github/actions/compile/action.yml) does everything a compile needs on a Linux x86_64 runner, in
+this order: install the pinned `extism-js` CLI, install Bun (the `open-iga` CLI runs on it), install your dependencies,
+run your compile command. Check out your code first:
+
+```yaml
+steps:
+    - uses: actions/checkout@v6
+    - uses: open-iga/plugins/.github/actions/compile@main # pin a tag or commit SHA
+      with:
+          command: bun run compile # default
+          working-directory: . # default
+          bun-version: 1.4.5 # default
 ```
 
 ## Writing a connector
