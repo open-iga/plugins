@@ -9,12 +9,6 @@ for await (const manifestPath of new Glob('{sink,source}-connectors/*/package.js
     const { name, version } = await Bun.file(manifestPath).json();
     const tag = `${name}@${version}`;
 
-    // 0.0.0 means no changeset has versioned this connector yet
-    if (version === '0.0.0') {
-        console.log(`Skipping ${tag}: not versioned yet`);
-        continue;
-    }
-
     if ((await $`gh release view ${tag}`.nothrow().quiet()).exitCode === 0) {
         console.log(`Skipping ${tag}: already released`);
         continue;
