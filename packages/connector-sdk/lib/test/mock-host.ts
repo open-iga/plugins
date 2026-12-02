@@ -22,8 +22,7 @@ import { createFetchProxy } from './mock-fetch.ts';
 import { emailPayloadSchema, type EmailPayload } from '../iga/capabilities/email.schema.ts';
 
 export type MockedHostResult<Type extends ConnectorAccountAction['type']> =
-    | { ok: true; output: z.infer<(typeof handlerInputOutputSchema)[Type]['output']> }
-    | { ok: false; error: string };
+    { ok: true; output: z.infer<(typeof handlerInputOutputSchema)[Type]['output']> } | { ok: false; error: string };
 
 export type MockedEntitlementResult<Type extends ConnectorEntitlement['type']> =
     | { ok: true; output: z.infer<(typeof entitlementHandlerInputOutputSchema)[Type]['output']> }
@@ -96,8 +95,7 @@ export const createMockedHost = async <const Config extends ConnectorConfig>({
                 // A denied or failed request comes back as `error` rather than throwing into the guest.
                 fetch: async (callContext, offset: bigint) => {
                     const request = callContext.read(offset)?.json() as
-                        | { url: string; method?: string; headers?: Record<string, string>; body?: string }
-                        | undefined;
+                        { url: string; method?: string; headers?: Record<string, string>; body?: string } | undefined;
                     if (!request) return 0n;
                     try {
                         const { url, method, headers, body } = request;
