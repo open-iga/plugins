@@ -1,5 +1,11 @@
 # @open-iga/aws-sink
 
+## 0.6.1
+
+### Patch Changes
+
+- 2f52851: Differentiate source and sink connector to support onboarding HR systems
+
 ## 0.6.0
 
 ### Minor Changes
