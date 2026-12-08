@@ -51,7 +51,7 @@ Account `id` = the user ARN.
 ## Develop
 
 ```sh
-bun run compile     # build .wasm (open-iga compile)
+bun run compile     # build .wasm (open-iga-sdk compile)
 bun run test        # compile, then run tests (needs Docker for MiniStack)
 bun run typecheck
 ```
