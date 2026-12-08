@@ -3,7 +3,7 @@
     "version": "0.6.1",
     "type": "module",
     "scripts": {
-        "compile": "open-iga compile --entryPoint src/aws-connector.ts --plugin src/xml-parser.plugin.ts",
+        "compile": "open-iga-sdk compile --entryPoint src/aws-connector.ts --plugin src/xml-parser.plugin.ts",
         "test": "bun test",
         "compile-and-test": "bun run compile && bun run test",
         "typecheck": "bun --check"

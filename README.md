@@ -26,7 +26,7 @@ bun run test       # build + test every workspace (via turbo)
 Per connector (e.g. `sink-connectors/aws`):
 
 ```sh
-bun run compile    # compile the connector to a .wasm module (open-iga compile)
+bun run compile    # compile the connector to a .wasm module (open-iga-sdk compile)
 bun run test       # compile, then run the test suite
 bun run typecheck  # type-check app and test sources
 ```
@@ -40,7 +40,7 @@ per package. Changing the root `tsconfig.json`, `oxlint.config.ts`, `turbo.json`
 ### Compile action for other repositories
 
 The [compile action](.github/actions/compile/action.yml) does everything a compile needs on a Linux x86_64 runner, in
-this order: install the pinned `extism-js` CLI, install Bun (the `open-iga` CLI runs on it), install your dependencies,
+this order: install the pinned `extism-js` CLI, install Bun (the `open-iga-sdk` CLI runs on it), install your dependencies,
 run your compile command. Check out your code first:
 
 ```yaml

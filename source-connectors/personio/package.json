@@ -3,7 +3,7 @@
     "version": "0.1.0",
     "type": "module",
     "scripts": {
-        "compile": "open-iga compile --entryPoint src/personio-connector.ts",
+        "compile": "open-iga-sdk compile --entryPoint src/personio-connector.ts",
         "test": "bun test",
         "compile-and-test": "bun run compile && bun run test",
         "typecheck": "bun --check"

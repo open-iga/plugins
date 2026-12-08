@@ -4,7 +4,7 @@
     "private": true,
     "description": "A wrapper around the toolchain to provide a seamless DX for plugin development",
     "bin": {
-        "open-iga": "lib/cli/bin.ts"
+        "open-iga-sdk": "lib/cli/bin.ts"
     },
     "type": "module",
     "exports": {

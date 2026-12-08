@@ -19,7 +19,7 @@
       "name": "@open-iga/connector-sdk",
       "version": "0.0.1",
       "bin": {
-        "open-iga": "lib/cli/bin.ts",
+        "open-iga-sdk": "lib/cli/bin.ts",
       },
       "dependencies": {
         "@extism/extism": "catalog:",
@@ -33,7 +33,7 @@
     },
     "sink-connectors/aws": {
       "name": "@open-iga/aws-sink",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "dependencies": {
         "@aws-sdk/client-iam": "catalog:",
         "@aws-sdk/client-sts": "catalog:",
@@ -48,7 +48,7 @@
     },
     "source-connectors/personio": {
       "name": "@open-iga/personio-source",
-      "version": "0.0.0",
+      "version": "0.1.0",
       "dependencies": {
         "zod": "catalog:",
       },
