@@ -1,5 +1,11 @@
 # @open-iga/aws-sink
 
+## 0.6.2
+
+### Patch Changes
+
+- 6d429a3: Compile the connector with the renamed connector SDK CLI, `open-iga-sdk`
+
 ## 0.6.1
 
 ### Patch Changes
