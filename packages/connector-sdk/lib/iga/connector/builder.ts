@@ -12,11 +12,15 @@ import type { ConnectorSettings, ConnectorType } from './validation-schema/conne
 import type { identityHandlerInputOutputSchema } from './validation-schema/connector.identity-handler.schema.ts';
 
 type SimplifiedRuntimeConfig<Type> = { [Property in keyof Type]: Type[Property] };
+type ConfigWithValue<Config extends ConnectorConfig> = Extract<
+    Config[number],
+    { required: true } | { default: string }
+>;
 export type RuntimeConfig<Config extends ConnectorConfig = ConnectorConfig> = SimplifiedRuntimeConfig<
     {
-        [Key in Extract<Config[number], { required: true }>['name']]: string;
+        [Key in ConfigWithValue<Config>['name']]: string;
     } & {
-        [Key in Extract<Config[number], { required: false }>['name']]: string | null;
+        [Key in Exclude<Config[number], ConfigWithValue<Config>>['name']]: string | null;
     }
 >;
 

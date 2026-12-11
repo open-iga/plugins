@@ -5,6 +5,7 @@ export const connectorConfigSchema = z.array(
         name: z.string().check(z.minLength(1)),
         description: z.string().check(z.minLength(1)),
         required: z.boolean(),
+        default: z.optional(z.string()),
     }),
 );
 

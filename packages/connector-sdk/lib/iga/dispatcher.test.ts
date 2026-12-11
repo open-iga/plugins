@@ -112,6 +112,29 @@ describe('createRuntimeDispatcher', () => {
         expect(readHostOutput().error).toMatch(/Config "REGION" is required but missing/);
     });
 
+    it('should use the config default when the Host does not send the key', async () => {
+        const configs: unknown[] = [];
+        const dispatch = createRuntimeDispatcher(
+            buildPlugin(
+                ({ config }) => {
+                    configs.push(config);
+
+                    return { accountId: 'user-1', created: true };
+                },
+                [
+                    { name: 'PATTERN', description: 'pattern', required: false, default: '^svc-' },
+                    { name: 'PREFIX', description: 'prefix', required: false, default: 'app-' },
+                ],
+            ),
+        );
+        setHostInput({ ...routing, config: { PREFIX: '' }, input: validInput });
+
+        const code = await dispatch();
+
+        expect(code).toBe(0);
+        expect(configs).toEqual([{ PATTERN: '^svc-', PREFIX: '' }]);
+    });
+
     it('should throw error if the output from handler is not valid', async () => {
         // handler returns an object missing the required `id`
         const dispatch = createRuntimeDispatcher(buildPlugin(() => ({}) as never));
@@ -159,7 +182,10 @@ describe('createRuntimeDispatcher', () => {
             endpoints: [{ method: 'GET', url: 'https://domain.com', description: 'endpoint' }],
             handler: ({ input }) => {
                 expect(input.cursor).toBe('p1');
-                return { accounts: [{ accountId: 'user-1', email: 'a@b.co', enabled: true }], nextCursor: 'p2' };
+                return {
+                    accounts: [{ accountId: 'user-1', email: 'a@b.co', enabled: true, kind: 'human' }],
+                    nextCursor: 'p2',
+                };
             },
         });
         setHostInput({
