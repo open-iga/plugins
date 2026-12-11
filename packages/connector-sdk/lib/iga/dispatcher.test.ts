@@ -135,6 +135,33 @@ describe('createRuntimeDispatcher', () => {
         expect(configs).toEqual([{ PATTERN: '^svc-', PREFIX: '' }]);
     });
 
+    it('should keep the connector default when an action declares the same config without a default', async () => {
+        const configs: unknown[] = [];
+        const plugin = new OpenIgaConnector({
+            type: 'sink',
+            name: 'connector',
+            description: 'desc',
+            config: [{ name: 'PREFIX', description: 'prefix', required: false, default: 'app-' }],
+            allowedDomains: ['domain.com'],
+        }).registerAccountActions('iam-user', {
+            type: 'create',
+            description: 'create user',
+            endpoints: [{ method: 'POST', url: 'https://domain.com', description: 'endpoint' }],
+            config: [{ name: 'PREFIX', description: 'prefix', required: false }],
+            handler: ({ config }) => {
+                configs.push(config);
+
+                return { accountId: 'user-1', created: true };
+            },
+        });
+        setHostInput({ ...routing, config: {}, input: validInput });
+
+        const code = await createRuntimeDispatcher(plugin)();
+
+        expect(code).toBe(0);
+        expect(configs).toEqual([{ PREFIX: 'app-' }]);
+    });
+
     it('should throw error if the output from handler is not valid', async () => {
         // handler returns an object missing the required `id`
         const dispatch = createRuntimeDispatcher(buildPlugin(() => ({}) as never));

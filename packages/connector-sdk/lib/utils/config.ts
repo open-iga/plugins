@@ -25,3 +25,15 @@ export const buildConfig = (
 
     return config;
 };
+
+export const mergeConfigs = (
+    pluginConfig: Record<string, string | null>,
+    actionConfig: Record<string, string | null>,
+): Record<string, string | null> => {
+    const config: Record<string, string | null> = Object.assign(Object.create(null), pluginConfig);
+    for (const [name, value] of Object.entries(actionConfig)) {
+        config[name] = value ?? config[name] ?? null;
+    }
+
+    return config;
+};
