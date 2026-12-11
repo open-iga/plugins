@@ -1,6 +1,6 @@
 {
     "name": "@open-iga/aws-sink",
-    "version": "0.6.2",
+    "version": "0.7.0",
     "type": "module",
     "scripts": {
         "compile": "open-iga-sdk compile --entryPoint src/aws-connector.ts --plugin src/xml-parser.plugin.ts",
