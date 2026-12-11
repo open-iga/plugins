@@ -8,11 +8,25 @@ import { parsePatterns } from '../utils/patterns.ts';
 
 type ToAccountArgs = { iamClient: IAMClient; user: User; emailDomain: string | null; servicePatterns: RegExp[] };
 
+// IAM can return a short page that is truncated, so read pages until the email tag or the last page.
 // https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListUserTags.html
 const getTaggedEmail = async (iamClient: IAMClient, userName: string): Promise<string | undefined> => {
-    const { Tags } = await iamClient.send(new ListUserTagsCommand({ UserName: userName }));
+    let marker: string | undefined;
 
-    return Tags?.find((tag) => tag.Key === EMAIL_TAG)?.Value;
+    do {
+        const { Tags, IsTruncated, Marker } = await iamClient.send(
+            new ListUserTagsCommand({ UserName: userName, Marker: marker }),
+        );
+        const email = Tags?.find((tag) => tag.Key === EMAIL_TAG)?.Value;
+
+        if (email !== undefined) {
+            return email;
+        }
+
+        marker = IsTruncated ? Marker : undefined;
+    } while (marker);
+
+    return undefined;
 };
 
 // Users made outside OpenIGA have no email tag, so the email is the user name at the email domain.
