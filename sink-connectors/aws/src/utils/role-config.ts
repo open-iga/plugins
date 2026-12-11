@@ -18,6 +18,16 @@ export const USER_MANAGEMENT_ROLE = {
     required: true,
 } as const;
 
+export const USER_DISCOVERY_ROLE = {
+    name: 'AWS_USER_DISCOVERY_ROLE',
+    description: [
+        'ARN of the IAM role assumed to list IAM users. ' + TRUST,
+        'Allow only: iam:ListUsers, iam:ListUserTags, iam:GetLoginProfile.',
+        'Resource: arn:aws:iam::<account-id>:user/*.',
+    ].join(' '),
+    required: true,
+} as const;
+
 export const GROUP_DISCOVERY_ROLE = {
     name: 'AWS_GROUP_DISCOVERY_ROLE',
     description: [

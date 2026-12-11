@@ -21,13 +21,14 @@ Allowed upstream: `*.amazonaws.com`.
 
 ## Account actions — resource `iam-user`
 
-| Action    | Does                                                                                             | Extra config                                             |
-| --------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| `create`  | Create IAM user + console login profile (temp password, reset-on-first-login), email credentials | `AWS_USER_MANAGEMENT_ROLE`, `AWS_PASSWORD_PATTERN` (opt) |
-| `read`    | Report `exists` + `enabled` (has login profile) — drift detection                                | `AWS_USER_MANAGEMENT_ROLE`                               |
-| `enable`  | Restore console access (new temp password, emailed)                                              | `AWS_USER_MANAGEMENT_ROLE`                               |
-| `disable` | Remove login profile (revoke console access; idempotent)                                         | `AWS_USER_MANAGEMENT_ROLE`                               |
-| `delete`  | Delete the user (login profile removed first)                                                    | `AWS_USER_MANAGEMENT_ROLE`                               |
+| Action    | Does                                                                                                                                                                                                                        | Extra config                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `create`  | Create IAM user + console login profile (temp password, reset-on-first-login), email credentials                                                                                                                            | `AWS_USER_MANAGEMENT_ROLE`, `AWS_PASSWORD_PATTERN` (opt)                               |
+| `read`    | Report `exists` + `enabled` (has login profile) — drift detection                                                                                                                                                           | `AWS_USER_MANAGEMENT_ROLE`                                                             |
+| `enable`  | Restore console access (new temp password, emailed)                                                                                                                                                                         | `AWS_USER_MANAGEMENT_ROLE`                                                             |
+| `disable` | Remove login profile (revoke console access; idempotent)                                                                                                                                                                    | `AWS_USER_MANAGEMENT_ROLE`                                                             |
+| `delete`  | Delete the user (login profile removed first)                                                                                                                                                                               | `AWS_USER_MANAGEMENT_ROLE`                                                             |
+| `list`    | List users with email (`Email` tag, else `<user name>@AWS_EMAIL_DOMAIN`) `enabled` and `kind` (`service` if `AWS_SERVICE_USER_PATTERNS` (default `^svc-;^/service/`) matches name or path, else `human`); one page per call | `AWS_USER_DISCOVERY_ROLE`, `AWS_EMAIL_DOMAIN` (opt), `AWS_SERVICE_USER_PATTERNS` (opt) |
 
 Account `id` = the user ARN.
 
