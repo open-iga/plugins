@@ -53,6 +53,20 @@ describe('validateAndGenerateConnectorManifest', () => {
         expect(() => validateAndGenerateConnectorManifest({})).toThrow(/should be an instance of OpenIgaConnector/);
     });
 
+    it('should throw error when a required config has a default', () => {
+        const connector = new OpenIgaConnector({
+            type: 'sink',
+            name: 'connector',
+            description: 'desc',
+            config: [{ name: 'REGION', description: 'region', required: true, default: 'us-east-1' }],
+            allowedDomains: ['domain.com'],
+        });
+
+        expect(() => validateAndGenerateConnectorManifest(connector)).toThrow(
+            /A required config cannot have a default/,
+        );
+    });
+
     it('should throw error when connector settings is invalid', () => {
         const connector = new OpenIgaConnector({
             type: 'sink',

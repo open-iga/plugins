@@ -3,23 +3,7 @@ import type awsConnector from '../../aws-connector.ts';
 import { GROUP_DISCOVERY_ROLE } from '../../utils/role-config.ts';
 import { buildIamClient } from '../../utils/client.ts';
 import { IAM_ACTION_ENDPOINTS } from '../../utils/aws-endpoints.ts';
-
-// Parse ';' separated patterns into RegEx
-const parseExcludePatterns = (raw: string | null): RegExp[] => {
-    if (!raw) return [];
-
-    return raw
-        .split(';')
-        .map((entry) => entry.trim())
-        .filter((entry) => entry.length > 0)
-        .map((entry) => {
-            try {
-                return new RegExp(entry);
-            } catch {
-                throw new Error(`AWS_GROUP_EXCLUDE_PATTERNS contains an invalid regex: ${entry}`);
-            }
-        });
-};
+import { parsePatterns } from '../../utils/patterns.ts';
 
 export const registerIamUserGroupsDiscover = (plugin: typeof awsConnector) => {
     plugin.registerEntitlements('iam-user-group', {
@@ -40,7 +24,7 @@ export const registerIamUserGroupsDiscover = (plugin: typeof awsConnector) => {
             },
         ],
         handler: async ({ config, input }) => {
-            const excludePatterns = parseExcludePatterns(config.AWS_GROUP_EXCLUDE_PATTERNS);
+            const excludePatterns = parsePatterns('AWS_GROUP_EXCLUDE_PATTERNS', config.AWS_GROUP_EXCLUDE_PATTERNS);
 
             const iamClient = await buildIamClient({
                 config,

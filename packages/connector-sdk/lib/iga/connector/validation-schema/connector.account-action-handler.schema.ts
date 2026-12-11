@@ -80,6 +80,8 @@ const listHandlerSchema = {
                 accountId: z.string(),
                 email: z.string(),
                 enabled: z.boolean(),
+                // A service account belongs to a workload, not a person.
+                kind: z.enum(['human', 'service']),
                 firstname: z.optional(z.string()),
                 lastname: z.optional(z.string()),
             }),

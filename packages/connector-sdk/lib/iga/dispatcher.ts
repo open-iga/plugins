@@ -4,7 +4,7 @@ import { handlerInputOutputSchema } from './connector/validation-schema/connecto
 import { entitlementHandlerInputOutputSchema } from './connector/validation-schema/connector.entitlement-handler.schema.ts';
 import { identityHandlerInputOutputSchema } from './connector/validation-schema/connector.identity-handler.schema.ts';
 import { installRuntimePolyfills } from '../polyfills/installer.ts';
-import { buildConfig } from '../utils/config.ts';
+import { buildConfig, mergeConfigs } from '../utils/config.ts';
 import type { ConnectorConfig } from './connector/validation-schema/connector.config.schema.ts';
 
 // Dispatch envelope from the Host: routing + per-invocation config + the handler input, each in
@@ -98,7 +98,7 @@ export const createRuntimeDispatcher = (plugin: OpenIgaConnector<any>) => {
             // both read from the envelope the Host sent for this call.
             const pluginConfig = buildConfig(plugin.settings.config, envelope.config);
             const actionConfig = operation.config ? buildConfig(operation.config, envelope.config) : {};
-            const config = Object.freeze({ ...pluginConfig, ...actionConfig });
+            const config = Object.freeze(mergeConfigs(pluginConfig, actionConfig));
 
             const pluginOutput = await operation.handler({
                 config,

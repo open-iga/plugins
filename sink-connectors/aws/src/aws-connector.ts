@@ -4,6 +4,7 @@ import { registerAccountActionDisable } from './account-actions/disable.ts';
 import { registerAccountActionEnable } from './account-actions/enable.ts';
 import { registerAccountActionDelete } from './account-actions/delete.ts';
 import { registerAccountActionRead } from './account-actions/read.ts';
+import { registerAccountActionList } from './account-actions/list.ts';
 import { registerIamUserGroupsDiscover } from './entitlements/iam-user-groups/discover.ts';
 import { registerIamUserGroupGrant } from './entitlements/iam-user-groups/grant.ts';
 import { registerIamUserGroupsRevoke } from './entitlements/iam-user-groups/revoke.ts';
@@ -35,6 +36,7 @@ registerAccountActionDisable(awsConnector);
 registerAccountActionEnable(awsConnector);
 registerAccountActionDelete(awsConnector);
 registerAccountActionRead(awsConnector);
+registerAccountActionList(awsConnector);
 
 registerIamUserGroupsDiscover(awsConnector);
 registerIamUserGroupGrant(awsConnector);
