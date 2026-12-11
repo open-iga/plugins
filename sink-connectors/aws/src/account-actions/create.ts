@@ -11,12 +11,9 @@ import { USER_MANAGEMENT_ROLE } from '../utils/role-config.ts';
 import { buildIamClient } from '../utils/client.ts';
 import { IAM_ACTION_ENDPOINTS } from '../utils/aws-endpoints.ts';
 import { generateTemporaryPassword } from '../utils/password.ts';
-import { checkLoginProfileExists } from '../utils/iam.ts';
+import { checkLoginProfileExists, EMAIL_TAG } from '../utils/iam.ts';
 import { buildLoginUrl } from '../utils/arn.ts';
 import { userNameFromEmail } from '../utils/username.ts';
-
-// IAM has no email field, so the email is saved as a user tag.
-const EMAIL_TAG = 'Email';
 
 type CreateUserArgs = { iamClient: IAMClient; userName: string; email: string };
 

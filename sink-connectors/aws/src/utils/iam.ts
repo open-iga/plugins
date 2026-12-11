@@ -1,5 +1,8 @@
 import { GetLoginProfileCommand, GetUserCommand, NoSuchEntityException, type IAMClient } from '@aws-sdk/client-iam';
 
+// IAM has no email field, so the email is saved as a user tag.
+export const EMAIL_TAG = 'Email';
+
 // Resolves false when the target of the request does not exist.
 export const checkTargetExists = async (request: Promise<unknown>): Promise<boolean> => {
     try {
