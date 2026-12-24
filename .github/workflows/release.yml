@@ -22,7 +22,7 @@ jobs:
 
             - uses: oven-sh/setup-bun@v2
               with:
-                  bun-version: 1.4.5
+                  bun-version: 1.5.0
 
             - name: Install dependencies
               run: bun install --frozen-lockfile
@@ -36,6 +36,20 @@ jobs:
                   title: 'chore: version packages'
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+            # bun publish replaces the catalog: and workspace: versions with real ones; npm publish does not
+            - name: Publish the connector SDK to npm
+              if: steps.changesets.outputs.hasChangesets == 'false'
+              working-directory: packages/connector-sdk
+              env:
+                  NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
+              run: |
+                  version="$(jq -r .version package.json)"
+                  if npm view "@open-iga/connector-sdk@${version}" version >/dev/null 2>&1; then
+                      echo "Skipping @open-iga/connector-sdk@${version}: already published"
+                  else
+                      bun publish
+                  fi
 
             - name: Install tools and dependencies, then compile
               if: steps.changesets.outputs.hasChangesets == 'false'

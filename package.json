@@ -10,13 +10,10 @@
             "@aws-sdk/client-iam": "3.1174.0",
             "@aws-sdk/client-sts": "3.1174.0",
             "@changesets/cli": "3.0.3",
-            "@extism/js-pdk": "1.1.1",
             "@extism/extism": "2.0.0-rc13",
             "@noble/hashes": "2.2.0",
-            "@types/bun": "1.4.0",
-            "bun-types": "1.4.0",
-            "oxlint": "1.76.0",
-            "oxlint-tsgolint": "7.0.2001",
+            "@types/bun": "1.5.0",
+            "bun-types": "1.5.0",
             "turbo": "2.10.7",
             "typescript": "7.0.2",
             "testcontainers": "12.1.0",
@@ -28,22 +25,19 @@
         "test": "turbo run test",
         "compile": "turbo run compile",
         "typecheck": "turbo run typecheck",
-        "lint": "oxlint",
+        "lint": "bun lint --no-script",
         "changeset": "changeset",
         "version-packages": "changeset version"
     },
     "devDependencies": {
         "@changesets/cli": "catalog:",
-        "@extism/js-pdk": "catalog:",
         "@types/bun": "catalog:",
-        "oxlint": "catalog:",
-        "oxlint-tsgolint": "catalog:",
         "testcontainers": "catalog:",
         "turbo": "catalog:",
         "typescript": "catalog:"
     },
     "engines": {
-        "bun": ">=1.4.5"
+        "bun": ">=1.5.0"
     },
-    "packageManager": "bun@1.4.5"
+    "packageManager": "bun@1.5.0"
 }

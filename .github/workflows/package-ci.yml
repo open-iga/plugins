@@ -31,7 +31,7 @@ jobs:
             - name: Lint
               env:
                   PACKAGE_PATH: ${{ inputs.path }}
-              run: bunx oxlint "$PACKAGE_PATH"
+              run: bun lint --no-script "$PACKAGE_PATH"
 
             # turbo also runs each task for whatever the package depends on
             - name: Typecheck

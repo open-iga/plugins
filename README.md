@@ -35,7 +35,7 @@ bun run typecheck  # type-check app and test sources
 
 Pull requests run the [PR workflow](.github/workflows/pr.yml): it asks turbo for the changed packages and everything
 that depends on them, then runs [Package CI](.github/workflows/package-ci.yml) (compile, lint, typecheck, test) once
-per package. Changing the root `tsconfig.json`, `oxlint.config.ts`, `turbo.json`, `scripts/` or the CI files checks every package.
+per package. Changing the root `tsconfig.json`, `bunfig.toml`, `turbo.json`, `scripts/` or the CI files checks every package.
 
 ### Compile action for other repositories
 
@@ -50,7 +50,7 @@ steps:
       with:
           command: bun run compile # default
           working-directory: . # default
-          bun-version: 1.4.5 # default
+          bun-version: 1.5.0 # default
 ```
 
 ## Writing a connector
