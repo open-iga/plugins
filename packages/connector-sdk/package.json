@@ -1,6 +1,6 @@
 {
     "name": "@open-iga/connector-sdk",
-    "version": "0.0.1",
+    "version": "0.1.0",
     "description": "A wrapper around the toolchain to provide a seamless DX for plugin development",
     "license": "Apache-2.0",
     "repository": {
