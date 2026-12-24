@@ -16,7 +16,7 @@ const commands: { [key: string]: (cliValues: typeof values) => Promise<void> } =
     compile,
 };
 
-const main = () => {
+const main = async () => {
     const userCommand = positionals[0];
     if (!userCommand) {
         throw new Error('Missing command');
@@ -27,7 +27,7 @@ const main = () => {
         throw new Error(`Invalid command: ${userCommand}. Supported commands: ${Object.keys(commands).join(', ')}`);
     }
 
-    command(values);
+    await command(values);
 };
 
-main();
+await main();

@@ -1,12 +1,24 @@
 {
     "name": "@open-iga/connector-sdk",
     "version": "0.0.1",
-    "private": true,
     "description": "A wrapper around the toolchain to provide a seamless DX for plugin development",
+    "license": "Apache-2.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/open-iga/plugins.git",
+        "directory": "packages/connector-sdk"
+    },
     "bin": {
         "open-iga-sdk": "lib/cli/bin.ts"
     },
     "type": "module",
+    "files": [
+        "lib",
+        "!lib/**/*.test.ts",
+        "extism-jspdk.d.ts",
+        "tsconfig.connector.json",
+        "README.md"
+    ],
     "exports": {
         ".": {
             "types": "./lib/index.ts",
@@ -24,6 +36,9 @@
             "default": "./lib/test.ts"
         },
         "./tsconfig.connector.json": "./tsconfig.connector.json"
+    },
+    "publishConfig": {
+        "access": "public"
     },
     "scripts": {
         "test": "bun test",

@@ -3,7 +3,7 @@
     "ui": "tui",
     "globalDependencies": [
         "tsconfig.json",
-        "oxlint.config.ts",
+        "bunfig.toml",
         ".github/actions/**",
         ".github/workflows/**",
         "scripts/**"

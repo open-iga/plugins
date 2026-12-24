@@ -1,6 +1,23 @@
-// Repo-wide Extism JS PDK ambient globals (Host, ConnectorConfig, Http, Var, ...).
-// oxlint-disable-next-line typescript/triple-slash-reference
-/// <reference path="../../node_modules/@extism/js-pdk/dist/index.d.ts" />
+// The Extism JS PDK globals that the SDK uses. Only these members are declared: add a member when the SDK starts to use it.
+// The @extism/js-pdk types cannot be referenced from an installed SDK, because its package exports hide them.
+declare type I64 = number | bigint;
+
+interface MemoryHandle {
+    offset: I64;
+    readJsonObject<T = unknown>(): T;
+    free(): void;
+}
+
+declare var Memory: {
+    fromString(value: string): MemoryHandle;
+    find(offset: I64): MemoryHandle;
+};
+
+declare var Host: {
+    inputString(): string;
+    outputString(output: string): boolean;
+    getFunctions(): import('extism:host').user;
+};
 
 // Host capabilities the runtime provides to connectors. These are wasm imports the Host
 // resolves; the same signatures are emitted into the generated interface .d.ts so `extism-js`

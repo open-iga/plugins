@@ -4,8 +4,8 @@
     "commit": false,
     "fixed": [],
     "linked": [],
-    "ignore": ["@open-iga/connector-sdk"],
-    "access": "restricted",
+    "ignore": [],
+    "access": "public",
     "baseBranch": "main",
     "updateInternalDependencies": "patch"
 }

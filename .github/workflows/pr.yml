@@ -24,7 +24,7 @@ jobs:
 
             - uses: oven-sh/setup-bun@v2
               with:
-                  bun-version: 1.4.5
+                  bun-version: 1.5.0
 
             - name: Install dependencies
               run: bun install --frozen-lockfile
@@ -75,11 +75,11 @@ jobs:
 
             - uses: oven-sh/setup-bun@v2
               with:
-                  bun-version: 1.4.5
+                  bun-version: 1.5.0
 
             - name: Install dependencies
               run: bun install --frozen-lockfile
 
             - name: Check for changesets
-              # Fails when a connector changed without a changeset (the SDK is ignored until it is published)
+              # Fails when a connector or the SDK changed without a changeset
               run: bunx changeset status --since="origin/${{ github.base_ref }}"

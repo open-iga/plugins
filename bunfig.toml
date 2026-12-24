@@ -13,3 +13,10 @@ trailingComma = "all"
 bracketSpacing = true
 bracketSameLine = false
 arrowParens = "always"
+
+[lint]
+typeAware = true
+
+[lint.rules]
+"oxc/no-barrel-file" = "error"
+"no-unused-vars" = "error"
