@@ -1,37 +1,24 @@
-import { createMockedHost, type MockedHost } from '@open-iga/connector-sdk/test';
-import { awsConnector } from '../src/aws-connector.ts';
+import type { TestHost } from '@open-iga/connector-sdk/test';
+import { createAwsTestHost } from './aws-test-host.ts';
 import { GetLoginProfileCommand, IAMClient } from '@aws-sdk/client-iam';
 
 const tenant = { id: '000000000000' };
 
 describe('account-actions.create', () => {
-    let host: MockedHost;
+    let host: TestHost;
 
     beforeAll(async () => {
-        host = await createMockedHost({
-            plugin: awsConnector,
-            config: {
-                AWS_REGION: 'us-east-1',
-                AWS_ACCESS_KEY_ID: 'test',
-                AWS_SECRET_ACCESS_KEY: 'test',
-                AWS_USER_MANAGEMENT_ROLE: 'arn:aws:iam::000000000000:role/openiga-user-creation',
-            },
-            mockUpstream: process.env.AWS_ENDPOINT_URL ?? '',
-        });
-    });
-
-    afterAll(async () => {
-        await host.close();
-    });
+        host = await createAwsTestHost();
+    }, 300_000);
 
     it('should create an iam user with temporary credentials', async () => {
         const email = `test.user@openiga.dev`;
-        const result = await host.callAccountActions('iam-user', 'create', {
-            tenant,
-            email,
-            firstname: 'test',
-            lastname: 'user',
-        });
+        const result = await host.callAccountActions(
+            'iam-user',
+            'create',
+            { tenant, email, firstname: 'test', lastname: 'user' },
+            { emailRecipient: email },
+        );
 
         expect(result.ok).toBe(true);
         if (result.ok) {
@@ -40,12 +27,12 @@ describe('account-actions.create', () => {
         }
 
         // The connector must deliver credentials via the Host email capability.
-        expect(host.hostFunctions.sentEmails.length).toBeGreaterThan(0);
-        const sent = host.hostFunctions.sentEmails.at(-1)!;
-        expect(sent.reason).toBe('onboarded');
-        expect(sent.loginUrl).toMatch(/^https:\/\/\d+\.signin\.aws\.amazon\.com\/console$/);
-        expect(sent.password.length).toBeGreaterThan(0);
-        expect(sent.passwordChangeRequired).toBe(true);
+        const sent = host.sentEmails.at(-1)!;
+        expect(sent.to).toBe(email);
+        expect(sent.subject).toBe('Your AWS account is ready');
+        expect(sent.body).toMatch(/^Sign-in URL: https:\/\/\d+\.signin\.aws\.amazon\.com\/console$/m);
+        expect(sent.body).toMatch(/^Password: \S+$/m);
+        expect(sent.body).toContain('You must set a new password');
 
         // Prove console access was actually provisioned: the login profile exists in the
         // emulator with the forced-reset flag. The console password itself is write-only and
@@ -66,31 +53,41 @@ describe('account-actions.create', () => {
         const firstname = 'test';
         const lastname = 'dup-user';
 
-        const first = await host.callAccountActions('iam-user', 'create', { tenant, email, firstname, lastname });
+        const first = await host.callAccountActions(
+            'iam-user',
+            'create',
+            { tenant, email, firstname, lastname },
+            { emailRecipient: email },
+        );
         expect(first.ok).toBe(true);
         // for type-safety
         if (!first.ok) return;
         expect(first.output.created).toBe(true);
 
-        const emailsBefore = host.hostFunctions.sentEmails.length;
-        const second = await host.callAccountActions('iam-user', 'create', { tenant, email, firstname, lastname });
+        const emailsBefore = host.sentEmails.length;
+        const second = await host.callAccountActions(
+            'iam-user',
+            'create',
+            { tenant, email, firstname, lastname },
+            { emailRecipient: email },
+        );
 
         expect(second.ok).toBe(true);
         if (second.ok) {
             expect(second.output).toEqual({ accountId: first.output.accountId, created: false });
         }
         // No new password is sent for an existing user
-        expect(host.hostFunctions.sentEmails.length).toBe(emailsBefore);
+        expect(host.sentEmails.length).toBe(emailsBefore);
     });
 
     it('should fail instead of reporting success when the existing user has no console access', async () => {
         const email = 'no.access@openiga.dev';
-        const created = await host.callAccountActions('iam-user', 'create', {
-            tenant,
-            email,
-            firstname: 'no',
-            lastname: 'access',
-        });
+        const created = await host.callAccountActions(
+            'iam-user',
+            'create',
+            { tenant, email, firstname: 'no', lastname: 'access' },
+            { emailRecipient: email },
+        );
         expect(created.ok).toBe(true);
         if (!created.ok) return;
         await host.callAccountActions('iam-user', 'disable', { tenant, accountId: created.output.accountId });
@@ -109,12 +106,12 @@ describe('account-actions.create', () => {
     });
 
     it('should not adopt an existing user that belongs to a different email', async () => {
-        const first = await host.callAccountActions('iam-user', 'create', {
-            tenant,
-            email: 'same.name@openiga.dev',
-            firstname: 'a',
-            lastname: 'b',
-        });
+        const first = await host.callAccountActions(
+            'iam-user',
+            'create',
+            { tenant, email: 'same.name@openiga.dev', firstname: 'a', lastname: 'b' },
+            { emailRecipient: 'same.name@openiga.dev' },
+        );
         expect(first.ok).toBe(true);
 
         // Same IAM username (the email's first part), different person
@@ -146,16 +143,7 @@ describe('account-actions.create', () => {
     });
 
     it('should fail when a required action config is missing', async () => {
-        const hostWithoutRole = await createMockedHost({
-            plugin: awsConnector,
-            config: {
-                AWS_REGION: 'us-east-1',
-                AWS_ACCESS_KEY_ID: 'test',
-                AWS_SECRET_ACCESS_KEY: 'test',
-                // AWS_USER_MANAGEMENT_ROLE intentionally omitted
-            },
-            mockUpstream: process.env.AWS_ENDPOINT_URL ?? '',
-        });
+        const hostWithoutRole = await createAwsTestHost({ omittedConfig: ['AWS_USER_MANAGEMENT_ROLE'] });
 
         const result = await hostWithoutRole.callAccountActions('iam-user', 'create', {
             tenant,
@@ -168,7 +156,5 @@ describe('account-actions.create', () => {
         if (!result.ok) {
             expect(result.error).toContain('AWS_USER_MANAGEMENT_ROLE');
         }
-
-        await hostWithoutRole.close();
     });
 });

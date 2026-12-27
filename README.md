@@ -27,7 +27,7 @@ Per connector (e.g. `sink-connectors/aws`):
 
 ```sh
 bun run compile    # compile the connector to a .wasm module (open-iga-sdk compile)
-bun run test       # compile, then run the test suite
+bun run test       # compile, then run the test suite (needs Docker, see the SDK README)
 bun run typecheck  # type-check app and test sources
 ```
 

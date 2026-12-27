@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
-import { createMockedHost, type MockedHost } from '@open-iga/connector-sdk/test';
+import { describe, it, expect, beforeAll } from 'bun:test';
+import type { TestHost } from '@open-iga/connector-sdk/test';
+import { createAwsTestHost } from './aws-test-host.ts';
 import { CreateUserCommand, IAMClient } from '@aws-sdk/client-iam';
-import { awsConnector } from '../src/aws-connector.ts';
 
 const tenant = { id: '000000000000' };
 
@@ -9,34 +9,19 @@ const endpoint = () => process.env.AWS_ENDPOINT_URL ?? '';
 const credentials = { accessKeyId: 'test', secretAccessKey: 'test' };
 
 describe('account-actions.list', () => {
-    let host: MockedHost;
+    let host: TestHost;
 
     beforeAll(async () => {
-        host = await createMockedHost({
-            plugin: awsConnector,
-            config: {
-                AWS_REGION: 'us-east-1',
-                AWS_ACCESS_KEY_ID: 'test',
-                AWS_SECRET_ACCESS_KEY: 'test',
-                AWS_USER_MANAGEMENT_ROLE: 'arn:aws:iam::000000000000:role/openiga-user-management',
-                AWS_USER_DISCOVERY_ROLE: 'arn:aws:iam::000000000000:role/openiga-user-discovery',
-                AWS_EMAIL_DOMAIN: 'openiga.dev',
-            },
-            mockUpstream: endpoint(),
-        });
-    });
-
-    afterAll(async () => {
-        await host.close();
-    });
+        host = await createAwsTestHost({ optionalConfig: { AWS_EMAIL_DOMAIN: 'openiga.dev' } });
+    }, 300_000);
 
     it('should list human and service users', async () => {
-        const created = await host.callAccountActions('iam-user', 'create', {
-            tenant,
-            email: 'Listed.User@Example.com',
-            firstname: 'listed',
-            lastname: 'user',
-        });
+        const created = await host.callAccountActions(
+            'iam-user',
+            'create',
+            { tenant, email: 'Listed.User@Example.com', firstname: 'listed', lastname: 'user' },
+            { emailRecipient: 'Listed.User@Example.com' },
+        );
         expect(created.ok).toBe(true);
         if (!created.ok) return;
 
