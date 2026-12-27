@@ -71,7 +71,7 @@ const customSection = (name: string, payload: Uint8Array): Uint8Array => {
 /**
  * Extract WASM and include the manifest through custom section
  * */
-const includeManifestInManifest = async ({
+const includeManifestInCustomSection = async ({
     wasmFilePath,
     manifestFilePath,
 }: {
@@ -121,8 +121,6 @@ const compileToWasm = ({
     if (proc.exitCode !== 0) {
         throw new Error(`wasm: extism-js failed (exit ${proc.exitCode})\n${proc.stderr.toString()}`);
     }
-
-    log.info('wasm ready:', wasmFilePath);
 };
 
 /**
@@ -143,15 +141,19 @@ export const wasmPlugin = (ctx: BuildContext): BunPlugin => ({
             const newBundlePath = path.join(OUT_DIR, `${pluginName}.js`);
             const wasmFilePath = path.join(OUT_DIR, `${pluginName}.wasm`);
             const manifestFilePath = path.join(OUT_DIR, 'manifest.json');
+            // The WASM gets its manifest in a partial file; the rename makes a stopped build leave no WASM without one
+            const partialWasmFilePath = `${wasmFilePath}.partial`;
 
             compileToWasm({
                 emittedBundlePath,
                 dtsFilePath,
-                wasmFilePath,
+                wasmFilePath: partialWasmFilePath,
                 newBundlePath,
             });
 
-            await includeManifestInManifest({ wasmFilePath, manifestFilePath });
+            await includeManifestInCustomSection({ wasmFilePath: partialWasmFilePath, manifestFilePath });
+            renameSync(partialWasmFilePath, wasmFilePath);
+            log.info('wasm ready:', wasmFilePath);
         });
     },
 });
