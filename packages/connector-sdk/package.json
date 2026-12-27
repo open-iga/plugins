@@ -45,8 +45,8 @@
         "typecheck": "bun --check"
     },
     "dependencies": {
-        "@extism/extism": "catalog:",
         "@noble/hashes": "catalog:",
+        "testcontainers": "catalog:",
         "zod": "catalog:"
     },
     "devDependencies": {
