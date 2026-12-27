@@ -86,6 +86,12 @@ that [testcontainers](https://testcontainers.com) supports.
   some runtimes, for example rootless Podman. Set `TESTCONTAINERS_RYUK_DISABLED=false` to keep it.
 - **Timeout:** the first run pulls the `oven/bun` image. Pass `--timeout 120000` (or higher) to `bun test`.
 
+> [!WARNING]
+> **Not concurrent-safe within one test process.** All `createTestHost` calls in a test run share one container and one
+> upstream map. Do not run tests with `bun test --concurrent` or parallel calls that map the same host to different
+> upstreams. Connector test suites are small and finish in seconds sequentially (the default in `bun test`), so
+> intra-process concurrency is out of scope for now and will be added later if needed.
+
 ## Known issues
 
 Read `KNOWN_ISSUES.md` in the [repository root](https://github.com/open-iga/plugins/blob/main/KNOWN_ISSUES.md).
