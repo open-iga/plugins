@@ -37,6 +37,14 @@ jobs:
             - name: Typecheck
               run: bunx turbo run typecheck --filter="$PACKAGE"
 
+            - name: Cache open-iga CLI binary
+              uses: actions/cache@v6
+              with:
+                  path: ~/.cache/open-iga/bin
+                  key: open-iga-bin-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/test-setup.ts') }}
+                  restore-keys: |
+                      open-iga-bin-${{ runner.os }}-${{ runner.arch }}-
+
             # test depends on compile, which turbo replays from the cache of the compile step
             - name: Test
               run: bunx turbo run test --filter="$PACKAGE"
