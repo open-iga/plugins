@@ -1,5 +1,5 @@
-import { createMockedHost, type MockedHost } from '@open-iga/connector-sdk/test';
-import { awsConnector } from '../src/aws-connector.ts';
+import type { TestHost } from '@open-iga/connector-sdk/test';
+import { createAwsTestHost } from './aws-test-host.ts';
 import { checkTargetExists } from '../src/utils/iam.ts';
 import { GetLoginProfileCommand, IAMClient } from '@aws-sdk/client-iam';
 
@@ -15,25 +15,11 @@ const checkLoginProfile = async (userName: string): Promise<boolean> => {
 };
 
 describe('account-actions.lifecycle', () => {
-    let host: MockedHost;
+    let host: TestHost;
 
     beforeAll(async () => {
-        host = await createMockedHost({
-            plugin: awsConnector,
-            config: {
-                AWS_REGION: 'us-east-1',
-                AWS_ACCESS_KEY_ID: 'test',
-                AWS_SECRET_ACCESS_KEY: 'test',
-                AWS_USER_CREATION_ROLE: 'arn:aws:iam::000000000000:role/openiga-user-creation',
-                AWS_USER_MANAGEMENT_ROLE: 'arn:aws:iam::000000000000:role/openiga-user-management',
-            },
-            mockUpstream: endpoint(),
-        });
-    });
-
-    afterAll(async () => {
-        await host.close();
-    });
+        host = await createAwsTestHost();
+    }, 300_000);
 
     it('should create, disable, enable and delete an IAM user', async () => {
         const email = `lifecycle.user@openiga.dev`;
@@ -41,12 +27,12 @@ describe('account-actions.lifecycle', () => {
         const userName = 'lifecycle.user';
 
         // Create — user exists with a login profile.
-        const created = await host.callAccountActions('iam-user', 'create', {
-            tenant,
-            email,
-            firstname: 'life',
-            lastname: 'cycle',
-        });
+        const created = await host.callAccountActions(
+            'iam-user',
+            'create',
+            { tenant, email, firstname: 'life', lastname: 'cycle' },
+            { emailRecipient: email },
+        );
         expect(created.ok).toBe(true);
         if (!created.ok) return;
         const { accountId } = created.output;
@@ -69,11 +55,16 @@ describe('account-actions.lifecycle', () => {
         if (afterDisable.ok) expect(afterDisable.output).toEqual({ exists: true, enabled: false });
 
         // Enable — console access restored and credentials re-sent via the email capability.
-        const enabled = await host.callAccountActions('iam-user', 'enable', { tenant, accountId });
+        const enabled = await host.callAccountActions(
+            'iam-user',
+            'enable',
+            { tenant, accountId },
+            { emailRecipient: email },
+        );
         expect(enabled.ok).toBe(true);
         if (enabled.ok) expect(enabled.output.enabled).toBe(true);
         expect(await checkLoginProfile(userName)).toBe(true);
-        expect(host.hostFunctions.sentEmails.at(-1)?.reason).toBe('reenabled');
+        expect(host.sentEmails.at(-1)?.subject).toBe('Your AWS account is enabled again');
 
         // Delete — user removed entirely.
         const deleted = await host.callAccountActions('iam-user', 'delete', { tenant, accountId });

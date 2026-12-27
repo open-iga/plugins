@@ -39,6 +39,17 @@ This file lists the workarounds in this repository and why they exist. Remove an
 - **Fix:** if a real need for Node.js comes up, change only the SDK: publish compiled JavaScript and type files that
   Node.js can use. The connectors do not change.
 
+### Connector tests run open-iga in a container
+
+- **What:** the connector tests run `open-iga connector test` in one container on a network in `198.18.0.0/15`. In the
+  container, the test hostnames point at a proxy with a self-signed certificate, which open-iga trusts through
+  `SSL_CERT_FILE`. The proxy sends the requests to the local stand-ins.
+- **Why:** open-iga has the same egress rules in tests as in production: https only, to public addresses, to the real
+  hostnames. The open-iga core has no test-only way to relax them. The container changes the name lookup, the
+  trusted certificates and the network only for open-iga, not for the machine.
+- **Cost:** connector tests need Docker, and each connector needs a test preload with its hosts. The container starts
+  once per test run, which takes some seconds, and the first run pulls the `oven/bun` image.
+
 ## Toolchain
 
 ### `extism-js` is pinned to 1.5.1

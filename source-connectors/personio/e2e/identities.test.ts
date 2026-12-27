@@ -1,4 +1,4 @@
-import { createMockedHost, type MockedHost } from '@open-iga/connector-sdk/test';
+import { createTestHost, type TestHost } from '@open-iga/connector-sdk/test';
 import personioConnector from '../src/personio-connector.ts';
 import type { Employment, Person } from '../src/utils/schema.ts';
 
@@ -70,24 +70,22 @@ const tenant = { id: 'tenant-1' };
 
 describe('identities.list', () => {
     let server: ReturnType<typeof startPersonioApi>;
-    let host: MockedHost;
-    let hostWithWrongSecret: MockedHost;
+    let host: TestHost;
+    let hostWithWrongSecret: TestHost;
 
     beforeAll(async () => {
         server = startPersonioApi();
         const connect = (secret: string) =>
-            createMockedHost({
+            createTestHost({
                 plugin: personioConnector,
                 config: { PERSONIO_CLIENT_ID: 'client', PERSONIO_CLIENT_SECRET: secret },
-                mockUpstream: server.url.href,
+                upstreams: { 'api.personio.de': server.url.href },
             });
         host = await connect('s&cret=+');
         hostWithWrongSecret = await connect('wrong');
-    });
+    }, 300_000);
 
     afterAll(async () => {
-        await host.close();
-        await hostWithWrongSecret.close();
         await server.stop();
     });
 

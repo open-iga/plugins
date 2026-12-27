@@ -14,13 +14,13 @@
     },
     "packages/connector-sdk": {
       "name": "@open-iga/connector-sdk",
-      "version": "0.0.1",
+      "version": "0.1.0",
       "bin": {
         "open-iga-sdk": "lib/cli/bin.ts",
       },
       "dependencies": {
-        "@extism/extism": "catalog:",
         "@noble/hashes": "catalog:",
+        "testcontainers": "catalog:",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -61,7 +61,6 @@
     "@aws-sdk/client-iam": "3.1174.0",
     "@aws-sdk/client-sts": "3.1174.0",
     "@changesets/cli": "3.0.3",
-    "@extism/extism": "2.0.0-rc13",
     "@noble/hashes": "2.2.0",
     "@types/bun": "1.5.0",
     "bun-types": "1.5.0",
@@ -140,8 +139,6 @@
     "@clack/core": ["@clack/core@1.5.1", "", { "dependencies": { "fast-wrap-ansi": "^0.2.0", "sisteransi": "^1.0.5" } }, "sha512-iHTrHA8MtVuLl2TfZySmcKv1qO2PoyC9Z7pfSDozEuV5vtY3/wcOPKJXlqJ5Oq2Cx5DDGQGAMVx6HZfRRoVEbQ=="],
 
     "@clack/prompts": ["@clack/prompts@1.8.1", "", { "dependencies": { "@clack/core": "1.5.1", "fast-string-width": "^3.0.2", "fast-wrap-ansi": "^0.2.0", "sisteransi": "^1.0.5" } }, "sha512-dlT1m5e/0yUL0kRNcQn7yGLVThkgbB0Ga/1AmfDDC/8ik6AIiSf2QLQO2zPYvefsHP0aFgxO93cVLCCfDp7kzQ=="],
-
-    "@extism/extism": ["@extism/extism@2.0.0-rc13", "", {}, "sha512-iQ3mrPKOC0WMZ94fuJrKbJmMyz4LQ9Abf8gd4F5ShxKWa+cRKcVzk0EqRQsp5xXsQ2dO3zJTiA6eTc4Ihf7k+A=="],
 
     "@grpc/grpc-js": ["@grpc/grpc-js@1.14.4", "", { "dependencies": { "@grpc/proto-loader": "^0.8.0", "@js-sdsl/ordered-map": "^4.4.2" } }, "sha512-k9Dj3DV/itK9D06Y8f190Qgop7/Ui+D0njFV3LHMPwPT75DpXLQohE9Wmz0QElrJnzsjB7KPWiKJbOl7IPDArQ=="],
 

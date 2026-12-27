@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll, afterAll } from 'bun:test';
-import { createMockedHost, type MockedHost } from '@open-iga/connector-sdk/test';
-import { awsConnector } from '../src/aws-connector.ts';
+import { describe, it, expect, beforeAll } from 'bun:test';
+import type { TestHost } from '@open-iga/connector-sdk/test';
+import { createAwsTestHost } from './aws-test-host.ts';
 import { CreateGroupCommand, IAMClient } from '@aws-sdk/client-iam';
 
 const tenant = { id: '000000000000' };
@@ -9,23 +9,10 @@ const endpoint = () => process.env.AWS_ENDPOINT_URL ?? '';
 const credentials = { accessKeyId: 'test', secretAccessKey: 'test' };
 
 describe('entitlements', () => {
-    let host: MockedHost;
+    let host: TestHost;
 
     beforeAll(async () => {
-        host = await createMockedHost({
-            plugin: awsConnector,
-            config: {
-                AWS_REGION: 'us-east-1',
-                AWS_ACCESS_KEY_ID: 'test',
-                AWS_SECRET_ACCESS_KEY: 'test',
-                AWS_USER_MANAGEMENT_ROLE: 'arn:aws:iam::000000000000:role/openiga-user-management',
-                AWS_GROUP_DISCOVERY_ROLE: 'arn:aws:iam::000000000000:role/openiga-group-discovery',
-                // Operator filter for internal groups (';'-separated regex; matched against name or path).
-                AWS_GROUP_EXCLUDE_PATTERNS: '^ci-;^temp-',
-                AWS_ENTITLEMENT_MANAGEMENT_ROLE: 'arn:aws:iam::000000000000:role/openiga-entitlement-management',
-            },
-            mockUpstream: endpoint(),
-        });
+        host = await createAwsTestHost({ optionalConfig: { AWS_GROUP_EXCLUDE_PATTERNS: '^ci-;^temp-' } });
 
         // Seed assignable groups plus one internal group excluded by the operator regex.
         const iamClient = new IAMClient({ region: 'us-east-1', endpoint: endpoint(), credentials });
@@ -33,11 +20,7 @@ describe('entitlements', () => {
         for (const groupName of ['ReadOnly', 'Admins', 'ci-deployer']) {
             await iamClient.send(new CreateGroupCommand({ GroupName: groupName, Path: '/' }));
         }
-    });
-
-    afterAll(async () => {
-        await host.close();
-    });
+    }, 300_000);
 
     it('should discover user groups, excluding operator-filtered ones', async () => {
         const result = await host.callEntitlements('iam-user-group', 'discover', { tenant });
@@ -57,12 +40,12 @@ describe('entitlements', () => {
 
     it('should grant, read, and revoke a group membership for a user', async () => {
         // A user to receive the entitlement.
-        const created = await host.callAccountActions('iam-user', 'create', {
-            tenant,
-            email: 'grant.target@openiga.dev',
-            firstname: 'grant',
-            lastname: 'target',
-        });
+        const created = await host.callAccountActions(
+            'iam-user',
+            'create',
+            { tenant, email: 'grant.target@openiga.dev', firstname: 'grant', lastname: 'target' },
+            { emailRecipient: 'grant.target@openiga.dev' },
+        );
         expect(created.ok).toBe(true);
         if (!created.ok) return;
         const userArn = created.output.accountId;
