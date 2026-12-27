@@ -2,7 +2,7 @@ import { networkInterfaces } from 'node:os';
 
 // Runs inside the test container. It points the hosts that the connector calls at this container, ends TLS for them
 // and sends each request to the upstream that the test host of the request set.
-const hosts = JSON.parse(process.env.OPEN_IGA_TEST_HOSTS ?? '[]') as string[];
+const hosts = (JSON.parse(Bun.env.OPEN_IGA_TEST_HOSTS ?? '[]') as string[]).map((host) => host.toLowerCase());
 const UPSTREAMS_FILE = '/open-iga/upstreams.json';
 
 // The address of this container on the test network, which is in 198.18.0.0/15
@@ -21,7 +21,7 @@ const getContainerAddress = () => {
 
 // Some container runtimes copy the hosts file of the machine, so other lines for these hosts are removed.
 const writeHostsFile = async (address: string) => {
-    const isOtherLine = (line: string) => !line.split(/\s+/).some((name) => hosts.includes(name));
+    const isOtherLine = (line: string) => !line.split(/\s+/).some((name) => hosts.includes(name.toLowerCase()));
     const kept = (await Bun.file('/etc/hosts').text()).split('\n').filter((line) => line && isOtherLine(line));
     const added = hosts.map((host) => `${address} ${host}`);
 
@@ -35,10 +35,19 @@ const getUpstream = async (host: string) => {
         ? ((await upstreamsFile.json()) as Record<string, string>)
         : {};
 
-    return upstreamByHost[host];
+    return upstreamByHost[host.toLowerCase()];
 };
 
-// Default SIGTERM is ignored unless handled explicitly; exit immediately on stop.
+// Builds the upstream URL from the configured origin so paths starting with `//` cannot override the host.
+const buildTargetUrl = (upstream: string, incoming: URL) => {
+    const targetUrl = new URL(upstream);
+    targetUrl.pathname = incoming.pathname;
+    targetUrl.search = incoming.search;
+
+    return targetUrl;
+};
+
+// As PID 1 in Linux containers, default SIGTERM is ignored unless handled explicitly; exit immediately on stop.
 process.on('SIGTERM', () => process.exit(0));
 process.on('SIGINT', () => process.exit(0));
 
@@ -56,7 +65,7 @@ Bun.serve({
             });
         }
 
-        const targetUrl = new URL(url.pathname + url.search, upstream);
+        const targetUrl = buildTargetUrl(upstream, url);
         try {
             return await fetch(targetUrl, {
                 method: request.method,

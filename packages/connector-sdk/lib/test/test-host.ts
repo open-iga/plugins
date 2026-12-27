@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { z } from 'zod/mini';
+import * as z from 'zod/mini';
 import { OUT_DIR } from '../cli/compile.ts';
 import type { OpenIgaConnector, RuntimeConfig } from '../iga/connector/builder.ts';
 import type { handlerInputOutputSchema } from '../iga/connector/validation-schema/connector.account-action-handler.schema.ts';
@@ -55,6 +55,36 @@ type Operation = {
     type: string;
     input: unknown;
     options: CallOptions | undefined;
+};
+
+const sentEmailSchema = z.object({
+    to: z.string(),
+    subject: z.string(),
+    body: z.string(),
+});
+
+const cliOutputSchema = z.object({
+    output: z.unknown(),
+    sentEmails: z.array(sentEmailSchema),
+});
+
+// Parses and validates the JSON envelope printed by `open-iga connector test`.
+const parseCliOutput = <Output>(stdout: string): { output: Output; sentEmails: SentEmail[] } => {
+    let raw: unknown;
+    try {
+        raw = JSON.parse(stdout);
+    } catch (error) {
+        throw new Error(`Invalid JSON from open-iga CLI: ${error instanceof Error ? error.message : String(error)}`, {
+            cause: error,
+        });
+    }
+
+    const parsed = z.safeParse(cliOutputSchema, raw);
+    if (!parsed.success) {
+        throw new Error(`Unexpected open-iga CLI output: ${z.prettifyError(parsed.error)}`);
+    }
+
+    return { output: parsed.data.output as Output, sentEmails: parsed.data.sentEmails };
 };
 
 // The `Error:` lines of open-iga name the cause; the other stderr lines are its logs.
@@ -137,7 +167,7 @@ export const createTestHost = async <const Config extends ConnectorConfig>({
             return { ok: false, error: toErrorMessage(stderr) };
         }
 
-        const result = JSON.parse(stdout) as { output: Output; sentEmails: SentEmail[] };
+        const result = parseCliOutput<Output>(stdout);
         sentEmails.push(...result.sentEmails);
 
         return { ok: true, output: result.output };

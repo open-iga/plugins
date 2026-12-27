@@ -48,6 +48,8 @@ let testContainer: TestContainer | undefined;
 let pendingContainer: Promise<TestContainer> | undefined;
 let signalCleanupRegistered = false;
 
+const normalizeHosts = (hosts: string[]) => hosts.map((host) => host.toLowerCase());
+
 const validateHosts = (hosts: string[]) => {
     const invalidHosts = hosts.filter((host) => !HOSTNAME_PATTERN.test(host));
     if (invalidHosts.length > 0) {
@@ -181,8 +183,9 @@ const registerSignalCleanup = () => {
  * proxy for `hosts`; after the tests it removes the container. Unit tests that never call createTestHost skip it.
  */
 export const setupTestContainer = (setup: TestContainerSetup) => {
-    validateHosts(setup.hosts);
-    configuredSetup = setup;
+    const hosts = normalizeHosts(setup.hosts);
+    validateHosts(hosts);
+    configuredSetup = { ...setup, hosts };
 
     // Ryuk, the cleanup container of testcontainers, does not start on some runtimes, for example rootless Podman.
     // The afterAll below removes the container, so Ryuk is off unless TESTCONTAINERS_RYUK_DISABLED is set.
@@ -238,12 +241,15 @@ const writeUpstreamsAtomically = async (container: StartedTestContainer, content
 // Copies the connector into the container once per file version and updates the proxy upstreams atomically.
 export const prepareConnector = async (wasmPath: string, connectorName: string, upstreams: Upstreams) => {
     const active = await ensureTestContainer();
-    const unknownHosts = Object.keys(upstreams).filter((host) => !active.hosts.includes(host));
+    const normalizedEntries = Object.entries(upstreams).map(
+        ([host, upstream]) => [host.toLowerCase(), upstream] as const,
+    );
+    const unknownHosts = normalizedEntries.map(([host]) => host).filter((host) => !active.hosts.includes(host));
     if (unknownHosts.length > 0) {
         throw new Error(`Add ${unknownHosts.join(', ')} to the hosts of setupTestContainer in the test preload`);
     }
 
-    for (const [host, upstream] of Object.entries(upstreams)) {
+    for (const [host, upstream] of normalizedEntries) {
         active.upstreamByHost[host] = toContainerUpstream(upstream);
     }
 

@@ -87,7 +87,10 @@ export const getCoreBinary = async (version: string) => {
             }
 
             return binaryPath;
-        })();
+        })().catch((error: unknown) => {
+            pendingBinaryByVersion.delete(version);
+            throw error;
+        });
         pendingBinaryByVersion.set(version, pendingBinary);
     }
 
