@@ -11,7 +11,7 @@ import { USER_MANAGEMENT_ROLE } from '../utils/role-config.ts';
 import { buildIamClient } from '../utils/client.ts';
 import { IAM_ACTION_ENDPOINTS } from '../utils/aws-endpoints.ts';
 import { generateTemporaryPassword } from '../utils/password.ts';
-import { checkLoginProfileExists, EMAIL_TAG } from '../utils/iam.ts';
+import { checkLoginProfileExists, EMAIL_TAG, getEmailFromTags } from '../utils/iam.ts';
 import { buildLoginUrl } from '../utils/arn.ts';
 import { userNameFromEmail } from '../utils/username.ts';
 
@@ -42,7 +42,7 @@ const createUser = async ({ iamClient, userName, email }: CreateUserArgs) => {
 // Returns the ARN of an existing user, only when it has the same email and console access.
 const getReusableUserArn = async ({ iamClient, userName, email }: CreateUserArgs): Promise<string> => {
     const { User } = await iamClient.send(new GetUserCommand({ UserName: userName }));
-    const taggedEmail = User?.Tags?.find((tag) => tag.Key === EMAIL_TAG)?.Value;
+    const taggedEmail = getEmailFromTags(User?.Tags);
 
     if (!User?.Arn || taggedEmail?.trim().toLowerCase() !== email.trim().toLowerCase()) {
         throw new Error(`IAM user "${userName}" already exists and is not tagged ${EMAIL_TAG}=${email}`);

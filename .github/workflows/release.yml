@@ -33,15 +33,15 @@ jobs:
               id: changesets
               uses: changesets/action@v2.2.0
               with:
-                  version: bun run version-packages
-                  commit: 'chore: version packages'
-                  title: 'chore: version packages'
+                  version-script: bun run version-packages
+                  commit-message: 'chore: version packages'
+                  pr-title: 'chore: version packages'
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
             # Trusted publishing needs npm 11.5.1 or later; Node.js 24 has it
             - uses: actions/setup-node@v7
-              if: steps.changesets.outputs.hasChangesets == 'false'
+              if: steps.changesets.outputs.has-changesets == 'false'
               with:
                   node-version: 24
                   registry-url: https://registry.npmjs.org
@@ -49,7 +49,7 @@ jobs:
             # bun pm pack replaces the catalog: versions with real ones. npm publishes the tarball, because bun publish
             # does not support trusted publishing
             - name: Publish the connector SDK to npm
-              if: steps.changesets.outputs.hasChangesets == 'false'
+              if: steps.changesets.outputs.has-changesets == 'false'
               working-directory: packages/connector-sdk
               run: |
                   version="$(jq -r .version package.json)"
@@ -61,13 +61,13 @@ jobs:
                   fi
 
             - name: Install tools and dependencies, then compile
-              if: steps.changesets.outputs.hasChangesets == 'false'
+              if: steps.changesets.outputs.has-changesets == 'false'
               uses: ./.github/actions/compile
               with:
                   command: bunx turbo run compile
 
             - name: Publish GitHub releases
-              if: steps.changesets.outputs.hasChangesets == 'false'
+              if: steps.changesets.outputs.has-changesets == 'false'
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: bun scripts/release.ts

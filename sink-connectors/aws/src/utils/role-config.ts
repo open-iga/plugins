@@ -23,7 +23,7 @@ export const USER_DISCOVERY_ROLE = {
     description: [
         'ARN of the IAM role assumed to list IAM users. ' + TRUST,
         'Allow only: iam:ListUsers on Resource "*" (IAM has no resource-level permission for ListUsers),',
-        'and iam:ListUserTags, iam:GetLoginProfile on Resource arn:aws:iam::<account-id>:user/*.',
+        'and iam:ListUserTags, iam:GetLoginProfile, iam:ListAccessKeys on Resource arn:aws:iam::<account-id>:user/*.',
     ].join(' '),
     required: true,
 } as const;

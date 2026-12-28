@@ -3,7 +3,7 @@ import type awsConnector from '../aws-connector.ts';
 import { USER_DISCOVERY_ROLE } from '../utils/role-config.ts';
 import { buildIamClient } from '../utils/client.ts';
 import { IAM_ACTION_ENDPOINTS } from '../utils/aws-endpoints.ts';
-import { checkLoginProfileExists, EMAIL_TAG } from '../utils/iam.ts';
+import { checkActiveAccessKeyExists, checkLoginProfileExists, EMAIL_TAG, getEmailFromTags } from '../utils/iam.ts';
 import { parsePatterns } from '../utils/patterns.ts';
 
 type ToAccountArgs = { iamClient: IAMClient; user: User; emailDomain: string | null; servicePatterns: RegExp[] };
@@ -17,7 +17,7 @@ const getTaggedEmail = async (iamClient: IAMClient, userName: string): Promise<s
         const { Tags, IsTruncated, Marker } = await iamClient.send(
             new ListUserTagsCommand({ UserName: userName, Marker: marker }),
         );
-        const email = Tags?.find((tag) => tag.Key === EMAIL_TAG)?.Value;
+        const email = getEmailFromTags(Tags);
 
         if (email !== undefined) {
             return email;
@@ -29,9 +29,18 @@ const getTaggedEmail = async (iamClient: IAMClient, userName: string): Promise<s
     return undefined;
 };
 
-// Users made outside OpenIGA have no email tag, so the email is the user name at the email domain.
-const buildEmail = (userName: string, emailDomain: string | null): string =>
-    emailDomain ? `${userName}@${emailDomain}` : '';
+// Users made outside OpenIGA have no email tag, so the email comes from the user name.
+const buildEmail = (userName: string, emailDomain: string | null): string => {
+    if (userName.includes('@')) {
+        return userName;
+    }
+
+    return emailDomain ? `${userName}@${emailDomain}` : '';
+};
+
+// A console password or an active access key gives a user access.
+const checkUserEnabled = async (iamClient: IAMClient, userName: string): Promise<boolean> =>
+    (await checkLoginProfileExists(iamClient, userName)) || (await checkActiveAccessKeyExists(iamClient, userName));
 
 // IAM has no service user flag, so the operator's patterns decide.
 const getAccountKind = (user: User, servicePatterns: RegExp[]): 'human' | 'service' =>
@@ -46,7 +55,7 @@ const toAccount = async ({ iamClient, user, emailDomain, servicePatterns }: ToAc
     return {
         accountId: user.Arn!,
         email: taggedEmail ?? buildEmail(userName, emailDomain),
-        enabled: await checkLoginProfileExists(iamClient, userName),
+        enabled: await checkUserEnabled(iamClient, userName),
         kind: getAccountKind(user, servicePatterns),
     };
 };
@@ -63,6 +72,9 @@ export const registerAccountActionList = (plugin: typeof awsConnector) => {
                 description: `
                 Email domain of IAM users that have no ${EMAIL_TAG} tag, for example "example.com".
                 The email is then <user name>@<domain>. If not set, the email of these users is empty.
+                A user name that contains "@" is used as the email without the domain.
+                Warning: set it only if each user name is the part of the owner's work email before the "@".
+                Otherwise an account can match the wrong person, and drift does not report it.
                 `
                     .replace(/\s+/g, ' ')
                     .trim(),
