@@ -33,10 +33,13 @@ describe('account-actions.list', () => {
         );
 
         // Access keys give access without a login profile, but only while they are active.
+        // https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateUser.html
         const { User: keyUser } = await iamClient.send(new CreateUserCommand({ UserName: 'key.user@example.com' }));
+        // https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateAccessKey.html
         await iamClient.send(new CreateAccessKeyCommand({ UserName: 'key.user@example.com' }));
         const { User: inactiveKeyUser } = await iamClient.send(new CreateUserCommand({ UserName: 'inactive.key' }));
         const { AccessKey } = await iamClient.send(new CreateAccessKeyCommand({ UserName: 'inactive.key' }));
+        // https://docs.aws.amazon.com/IAM/latest/APIReference/API_UpdateAccessKey.html
         await iamClient.send(
             new UpdateAccessKeyCommand({
                 UserName: 'inactive.key',

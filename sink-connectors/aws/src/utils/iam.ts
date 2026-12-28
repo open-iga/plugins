@@ -3,6 +3,7 @@ import {
     GetUserCommand,
     ListAccessKeysCommand,
     NoSuchEntityException,
+    type AccessKeyMetadata,
     type IAMClient,
     type Tag,
 } from '@aws-sdk/client-iam';
@@ -39,10 +40,34 @@ export const checkUserExists = (iamClient: IAMClient, userName: string): Promise
 export const checkLoginProfileExists = (iamClient: IAMClient, userName: string): Promise<boolean> =>
     checkTargetExists(iamClient.send(new GetLoginProfileCommand({ UserName: userName })));
 
-// A user has at most two access keys, so one page is enough.
+// IAM can return a short page that is truncated, so read all pages.
 // https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListAccessKeys.html
-export const checkActiveAccessKeyExists = async (iamClient: IAMClient, userName: string): Promise<boolean> => {
-    const { AccessKeyMetadata } = await iamClient.send(new ListAccessKeysCommand({ UserName: userName }));
+const getAccessKeys = async (iamClient: IAMClient, userName: string): Promise<AccessKeyMetadata[]> => {
+    const accessKeys: AccessKeyMetadata[] = [];
+    let marker: string | undefined;
 
-    return AccessKeyMetadata?.some((accessKey) => accessKey.Status === 'Active') ?? false;
+    do {
+        const { AccessKeyMetadata, IsTruncated, Marker } = await iamClient.send(
+            new ListAccessKeysCommand({ UserName: userName, Marker: marker }),
+        );
+        accessKeys.push(...(AccessKeyMetadata ?? []));
+        marker = IsTruncated ? Marker : undefined;
+    } while (marker);
+
+    return accessKeys;
+};
+
+// Resolves false when the user has no active access key or no longer exists.
+export const checkActiveAccessKeyExists = async (iamClient: IAMClient, userName: string): Promise<boolean> => {
+    try {
+        const accessKeys = await getAccessKeys(iamClient, userName);
+
+        return accessKeys.some((accessKey) => accessKey.Status === 'Active');
+    } catch (error) {
+        if (error instanceof NoSuchEntityException) {
+            return false;
+        }
+
+        throw error;
+    }
 };
