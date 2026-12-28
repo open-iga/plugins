@@ -21,7 +21,7 @@ jobs:
         env:
             PACKAGE: ${{ inputs.package }}
         steps:
-            - uses: actions/checkout@v6
+            - uses: actions/checkout@v7
 
             - name: Install tools and dependencies, then compile
               uses: ./.github/actions/compile
