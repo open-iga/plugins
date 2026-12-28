@@ -31,7 +31,7 @@ jobs:
 
             - name: Create Version PR
               id: changesets
-              uses: changesets/action@v1
+              uses: changesets/action@v2.2.0
               with:
                   version: bun run version-packages
                   commit: 'chore: version packages'
