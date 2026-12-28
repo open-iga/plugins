@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'bun:test';
 import type { TestHost } from '@open-iga/connector-sdk/test';
 import { createAwsTestHost } from './aws-test-host.ts';
-import { CreateUserCommand, IAMClient } from '@aws-sdk/client-iam';
+import { CreateAccessKeyCommand, CreateUserCommand, IAMClient, UpdateAccessKeyCommand } from '@aws-sdk/client-iam';
 
 const tenant = { id: '000000000000' };
 
@@ -32,6 +32,24 @@ describe('account-actions.list', () => {
             new CreateUserCommand({ UserName: 'deployer', Path: '/service/' }),
         );
 
+        // Access keys give access without a login profile, but only while they are active.
+        const { User: keyUser } = await iamClient.send(new CreateUserCommand({ UserName: 'key.user@example.com' }));
+        await iamClient.send(new CreateAccessKeyCommand({ UserName: 'key.user@example.com' }));
+        const { User: inactiveKeyUser } = await iamClient.send(new CreateUserCommand({ UserName: 'inactive.key' }));
+        const { AccessKey } = await iamClient.send(new CreateAccessKeyCommand({ UserName: 'inactive.key' }));
+        await iamClient.send(
+            new UpdateAccessKeyCommand({
+                UserName: 'inactive.key',
+                AccessKeyId: AccessKey!.AccessKeyId,
+                Status: 'Inactive',
+            }),
+        );
+
+        // A tag made outside OpenIGA can have a different case.
+        const { User: taggedUser } = await iamClient.send(
+            new CreateUserCommand({ UserName: 'tagged', Tags: [{ Key: 'email', Value: 'tagged.user@example.com' }] }),
+        );
+
         const listed = await host.callAccountActions('iam-user', 'list', { tenant });
         expect(listed.ok).toBe(true);
         if (!listed.ok) return;
@@ -46,6 +64,9 @@ describe('account-actions.list', () => {
                 },
                 { accountId: User!.Arn!, email: 'jane.doe@openiga.dev', enabled: false, kind: 'human' },
                 { accountId: serviceUser!.Arn!, email: 'deployer@openiga.dev', enabled: false, kind: 'service' },
+                { accountId: keyUser!.Arn!, email: 'key.user@example.com', enabled: true, kind: 'human' },
+                { accountId: taggedUser!.Arn!, email: 'tagged.user@example.com', enabled: false, kind: 'human' },
+                { accountId: inactiveKeyUser!.Arn!, email: 'inactive.key@openiga.dev', enabled: false, kind: 'human' },
             ]),
         );
     });
