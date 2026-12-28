@@ -1,0 +1,57 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": [
+        "config:recommended",
+        ":semanticCommits",
+        ":semanticCommitTypeAll(chore)",
+        ":semanticCommitScopeDisabled",
+        "schedule:weekly",
+        ":prHourlyLimitNone"
+    ],
+    "ignorePaths": ["**/node_modules/**"],
+    "packageRules": [
+        {
+            "description": "Match minimumReleaseAge in bunfig.toml, else bun install rejects the version",
+            "matchDatasources": ["npm"],
+            "matchPackageNames": ["!@types/bun", "!bun-types"],
+            "matchUpdateTypes": ["major", "minor", "patch"],
+            "minimumReleaseAge": "5 days"
+        },
+        {
+            "description": "Group minor and patch updates of the packages",
+            "matchManagers": ["bun", "docker-compose"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "dependencies"
+        },
+        {
+            "description": "Group minor and patch updates of the workflows",
+            "matchManagers": ["github-actions"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "github-actions"
+        },
+        {
+            "description": "Update all Bun versions together",
+            "matchPackageNames": ["bun", "oven-sh/bun", "docker.io/oven/bun", "@types/bun", "bun-types"],
+            "groupName": "bun"
+        }
+    ],
+    "customManagers": [
+        {
+            "customType": "regex",
+            "description": "Default Bun version of the compile action",
+            "managerFilePatterns": ["/^\\.github/actions/compile/action\\.yml$/"],
+            "matchStrings": [
+                "description: Bun version to install\\s+required: false\\s+default: (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+            ],
+            "depNameTemplate": "bun",
+            "datasourceTemplate": "npm"
+        },
+        {
+            "customType": "regex",
+            "description": "Bun image of the test container",
+            "managerFilePatterns": ["/^packages/connector-sdk/lib/test/test-container\\.ts$/"],
+            "matchStrings": ["'(?<depName>docker\\.io/oven/bun):(?<currentValue>\\d+\\.\\d+\\.\\d+)'"],
+            "datasourceTemplate": "docker"
+        }
+    ]
+}

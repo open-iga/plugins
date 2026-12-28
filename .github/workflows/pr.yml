@@ -67,7 +67,8 @@ jobs:
         # !cancelled() is needed: a skipped matrix job upstream would otherwise skip this one too
         if: >-
             ${{ !cancelled() && needs.ci.result == 'success' &&
-            !startsWith(github.head_ref, 'changeset-release/') }}
+            !startsWith(github.head_ref, 'changeset-release/') &&
+            !startsWith(github.head_ref, 'renovate/') }}
         steps:
             - uses: actions/checkout@v6
               with:
