@@ -7,16 +7,16 @@
             "packages/*"
         ],
         "catalog": {
-            "@aws-sdk/client-iam": "3.1174.0",
-            "@aws-sdk/client-sts": "3.1174.0",
-            "@changesets/cli": "3.0.3",
-            "@noble/hashes": "2.2.0",
+            "@aws-sdk/client-iam": "3.1196.0",
+            "@aws-sdk/client-sts": "3.1196.0",
+            "@changesets/cli": "3.2.0",
+            "@noble/hashes": "2.5.1",
             "@types/bun": "1.5.0",
             "bun-types": "1.5.0",
-            "turbo": "2.10.7",
-            "typescript": "7.0.2",
-            "testcontainers": "12.1.0",
-            "zod": "4.4.3"
+            "turbo": "2.11.17",
+            "typescript": "7.1.2",
+            "testcontainers": "12.2.3",
+            "zod": "4.6.7"
         }
     },
     "type": "module",

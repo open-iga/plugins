@@ -1,6 +1,6 @@
 services:
     ministack:
-        image: ministackorg/ministack:1.5
+        image: ministackorg/ministack:1.6
         tty: true
         ports:
             - '4566:4566'
