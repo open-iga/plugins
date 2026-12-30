@@ -26,7 +26,7 @@
         "typecheck": "turbo run typecheck",
         "lint": "bun lint --no-script",
         "changeset": "changeset",
-        "version-packages": "changeset version && bun scripts/connectors-list.ts"
+        "version-packages": "changeset version"
     },
     "devDependencies": {
         "@changesets/cli": "catalog:",

@@ -18,9 +18,14 @@ This is a [Bun workspaces](https://bun.sh/docs/install/workspaces) monorepo.
 
 ## Connectors list
 
-`connectors.json` in the repository root lists each connector with its `name`, `type`, `version`, and GitHub release `tag`.
-The version PR updates `connectors.json` automatically. Do not edit it by hand.
-The SHA-256 hash for each WASM file is in the `.wasm.hash.txt` file of its GitHub release.
+Every connector release has a `connectors.json` file with the newest version of each released connector: `name`, `type`,
+`version`, `url` of the WASM module and its `sha256`. This link always gives the newest list:
+
+```sh
+curl -fsSL https://github.com/open-iga/plugins/releases/latest/download/connectors.json
+```
+
+`scripts/release.ts` creates the file and marks the release as the latest one. Do not mark a release as latest by hand.
 
 ## Getting started
 
