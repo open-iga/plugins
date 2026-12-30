@@ -1,6 +1,6 @@
 # @open-iga/connector-sdk
 
-Write OpenIGA connectors in TypeScript and compile them to Extism WASM modules that the OpenIGA core runs.
+Write [OpenIGA](https://openiga.dev/) connectors in TypeScript and compile them to Extism WASM modules that the OpenIGA core runs.
 
 > **Bun only.** The package ships TypeScript source, and the `open-iga-sdk` CLI runs on Bun. It does not work with
 > Node.js, npm scripts that run Node, or other runtimes.
