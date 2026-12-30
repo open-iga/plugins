@@ -2,6 +2,7 @@
 // Run: bun scripts/connectors-list.ts
 import { Glob } from 'bun';
 import { basename, dirname } from 'node:path';
+import * as z from 'zod/mini';
 
 type ConnectorType = 'sink' | 'source';
 
@@ -12,10 +13,10 @@ type ConnectorEntry = {
     tag: string;
 };
 
-type PackageManifest = {
-    name: string;
-    version: string;
-};
+const packageManifestSchema = z.object({
+    name: z.string().check(z.minLength(1)),
+    version: z.string().check(z.minLength(1)),
+});
 
 const toConnectorType = (parentFolder: string): ConnectorType => {
     if (parentFolder === 'sink-connectors') {
@@ -29,7 +30,8 @@ const buildConnectorEntries = async (): Promise<ConnectorEntry[]> => {
     const entries: ConnectorEntry[] = [];
 
     for await (const manifestPath of new Glob('{sink,source}-connectors/*/package.json').scan()) {
-        const manifest: PackageManifest = await Bun.file(manifestPath).json();
+        const rawManifest: unknown = await Bun.file(manifestPath).json();
+        const manifest = packageManifestSchema.parse(rawManifest);
         const connectorDir = dirname(manifestPath);
         const name = basename(connectorDir);
         const type = toConnectorType(basename(dirname(connectorDir)));
