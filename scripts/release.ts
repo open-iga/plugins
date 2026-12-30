@@ -27,7 +27,7 @@ const packageManifestSchema = z.object({
     version: z.string().check(z.minLength(1)),
 });
 
-const releaseSchema = z.object({ assets: z.array(z.object({ name: z.string() })) });
+const releaseSchema = z.object({ assets: z.array(z.object({ name: z.string(), digest: z.string() })) });
 const sha256Schema = z.string().check(z.regex(/^[0-9a-f]{64}$/));
 
 const readConnector = async (manifestPath: string): Promise<Connector> => {
@@ -71,9 +71,9 @@ const getReleasedEntry = async (connector: Connector): Promise<ConnectorEntry | 
         assets.map((asset) => asset.name),
         connector.tag,
     );
-    const hash = await $`gh release download ${connector.tag} --pattern ${`${wasmName}.hash.txt`} --output -`.text();
+    const digest = assets.find((asset) => asset.name === wasmName)?.digest ?? '';
 
-    return toConnectorEntry(connector, wasmName, hash.trim());
+    return toConnectorEntry(connector, wasmName, digest.replace('sha256:', ''));
 };
 
 const releaseConnector = async (connector: Connector, releasedEntries: ConnectorEntry[]): Promise<ConnectorEntry> => {
