@@ -1,5 +1,11 @@
 # @open-iga/connector-sdk
 
+## 0.2.1
+
+### Patch Changes
+
+- 391cea9: Link to the OpenIGA website from the npm page.
+
 ## 0.2.0
 
 ### Minor Changes
