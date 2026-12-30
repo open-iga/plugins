@@ -16,6 +16,12 @@ This is a [Bun workspaces](https://bun.sh/docs/install/workspaces) monorepo.
 | `sink-connectors/aws`        | `@open-iga/aws-sink`        | AWS connector built on the SDK — account actions (IAM users) and entitlements.   |
 | `source-connectors/personio` | `@open-iga/personio-source` | Personio source connector — lists employees.                                     |
 
+## Connectors list
+
+`connectors.json` in the repository root lists each connector with its `name`, `type`, `version`, and GitHub release `tag`.
+The version PR updates `connectors.json` automatically. Do not edit it by hand.
+The SHA-256 hash for each WASM file is in the `.wasm.hash.txt` file of its GitHub release.
+
 ## Getting started
 
 ```sh

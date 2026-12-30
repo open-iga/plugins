@@ -29,6 +29,10 @@ jobs:
             - name: Install dependencies
               run: bun install --frozen-lockfile
 
+            # The file must match the package.json files, also when a version or a name changes by hand
+            - name: Check that connectors.json is up to date
+              run: bun scripts/connectors-list.ts && git diff --exit-code connectors.json
+
             # Changed packages plus every package that depends on them
             - name: Detect affected packages
               id: affected
