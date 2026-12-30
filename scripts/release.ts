@@ -1,9 +1,15 @@
 // Creates a GitHub release for every connector version that doesn't have one yet. Compile first.
-// Each release also has connectors.json: all released connectors with their WASM URL and sha256.
-// Preview without creating anything: bun scripts/release.ts --dry-run
+// Then adds connectors.json, the list of all released connectors, to the newest release and marks it as latest.
+// Preview without changing anything: bun scripts/release.ts --dry-run
 import { $, Glob } from 'bun';
 import { basename, dirname, join } from 'node:path';
 import * as z from 'zod/mini';
+
+type Connector = {
+    directory: string;
+    version: string;
+    tag: string;
+};
 
 type ConnectorEntry = {
     name: string;
@@ -13,111 +19,120 @@ type ConnectorEntry = {
     sha256: string;
 };
 
-type Connector = {
-    directory: string;
-    tag: string;
-    version: string;
-};
-
 const isDryRun = process.argv.includes('--dry-run');
-const connectorListPath = join('.open-iga', 'connectors.json');
+const connectorListName = 'connectors.json';
 
 const packageManifestSchema = z.object({
     name: z.string().check(z.minLength(1)),
     version: z.string().check(z.minLength(1)),
 });
 
-const releaseSchema = z.object({ assets: z.array(z.object({ name: z.string(), digest: z.string() })) });
-const sha256Schema = z.string().check(z.regex(/^[0-9a-f]{64}$/));
+const releaseSchema = z.object({
+    tagName: z.string(),
+    assets: z.array(
+        z.object({ name: z.string(), url: z.string(), digest: z.string().check(z.regex(/^sha256:[0-9a-f]{64}$/)) }),
+    ),
+});
 
-const readConnector = async (manifestPath: string): Promise<Connector> => {
-    const { name, version } = packageManifestSchema.parse(await Bun.file(manifestPath).json());
+const readConnectors = async (): Promise<Connector[]> => {
+    const connectors: Connector[] = [];
 
-    return { directory: dirname(manifestPath), tag: `${name}@${version}`, version };
-};
-
-const getOnlyWasm = (fileNames: string[], tag: string): string => {
-    const [wasmName, ...others] = fileNames.filter((fileName) => fileName.endsWith('.wasm'));
-
-    if (!wasmName || others.length > 0) {
-        throw new Error(`Expected one .wasm file for ${tag}, found ${wasmName ? others.length + 1 : 0}`);
+    for await (const manifestPath of new Glob('{sink,source}-connectors/*/package.json').scan()) {
+        const { name, version } = packageManifestSchema.parse(await Bun.file(manifestPath).json());
+        connectors.push({ directory: dirname(manifestPath), version, tag: `${name}@${version}` });
     }
 
-    return wasmName;
+    return connectors.sort((left, right) => basename(left.directory).localeCompare(basename(right.directory)));
 };
 
-const toConnectorEntry = (connector: Connector, wasmName: string, sha256: string): ConnectorEntry => {
-    const tagPath = connector.tag.split('/').map(encodeURIComponent).join('/');
+const calculateSha256 = (data: Uint8Array | string) => new Bun.CryptoHasher('sha256').update(data).digest('hex');
+
+const isReleased = async (tag: string) => (await $`gh release view ${tag}`.nothrow().quiet()).exitCode === 0;
+
+const createRelease = async ({ directory, tag }: Connector) => {
+    const outputDir = join(directory, '.open-iga');
+    const wasmPaths = [...new Glob('*.wasm').scanSync(outputDir)].map((file) => join(outputDir, file));
+
+    if (wasmPaths.length === 0) {
+        throw new Error(`No .wasm file in ${outputDir} for ${tag}`);
+    }
+
+    const assets: string[] = [];
+
+    for (const wasmPath of wasmPaths) {
+        await Bun.write(`${wasmPath}.hash.txt`, `${calculateSha256(await Bun.file(wasmPath).bytes())}\n`);
+        assets.push(wasmPath, `${wasmPath}.hash.txt`);
+    }
+
+    if (isDryRun) {
+        console.log(`Would release ${tag} with ${assets.join(', ')}`);
+
+        return;
+    }
+
+    // Not the latest yet: publishConnectorList marks it after it has the list
+    await $`gh release create ${tag} --title ${tag} --generate-notes --latest=false ${assets}`;
+};
+
+const buildConnectorEntry = async ({ directory, version, tag }: Connector): Promise<ConnectorEntry> => {
+    const { assets } = releaseSchema.parse(await $`gh release view ${tag} --json tagName,assets`.json());
+    const wasmAsset = assets.find((asset) => asset.name.endsWith('.wasm'));
+
+    if (!wasmAsset) {
+        throw new Error(`The release ${tag} has no .wasm file`);
+    }
 
     return {
-        name: basename(connector.directory),
-        type: connector.directory.startsWith('sink-connectors') ? 'sink' : 'source',
-        version: connector.version,
-        url: `https://github.com/open-iga/plugins/releases/download/${tagPath}/${wasmName}`,
-        sha256: sha256Schema.parse(sha256),
+        name: basename(directory),
+        type: directory.startsWith('sink-connectors') ? 'sink' : 'source',
+        version,
+        url: wasmAsset.url,
+        sha256: wasmAsset.digest.replace('sha256:', ''),
     };
 };
 
-// The hash comes from the release, because a new build of the same version can have another hash
-const getReleasedEntry = async (connector: Connector): Promise<ConnectorEntry | undefined> => {
-    const release = await $`gh release view ${connector.tag} --json assets`.nothrow().quiet();
+// Without a new release, the list goes to the current latest release. This repairs a run that failed before.
+const publishConnectorList = async (connectors: Connector[], newestTag: string | undefined) => {
+    const entries = await Promise.all(connectors.map(buildConnectorEntry));
+    const connectorList = `${JSON.stringify(entries, null, 4)}\n`;
 
-    if (release.exitCode !== 0) {
-        return undefined;
+    const viewArguments = newestTag ? [newestTag] : [];
+    const release = releaseSchema.parse(await $`gh release view ${viewArguments} --json tagName,assets`.json());
+    const publishedList = release.assets.find((asset) => asset.name === connectorListName);
+
+    if (publishedList?.digest === `sha256:${calculateSha256(connectorList)}`) {
+        console.log(`Skipping ${connectorListName}: ${release.tagName} already has it`);
+
+        return;
     }
-
-    const { assets } = releaseSchema.parse(release.json());
-    const wasmName = getOnlyWasm(
-        assets.map((asset) => asset.name),
-        connector.tag,
-    );
-    const digest = assets.find((asset) => asset.name === wasmName)?.digest ?? '';
-
-    return toConnectorEntry(connector, wasmName, digest.replace('sha256:', ''));
-};
-
-const releaseConnector = async (connector: Connector, releasedEntries: ConnectorEntry[]): Promise<ConnectorEntry> => {
-    const outputDir = join(connector.directory, '.open-iga');
-    const wasmName = getOnlyWasm([...new Glob('*.wasm').scanSync(outputDir)], connector.tag);
-    const wasmPath = join(outputDir, wasmName);
-    const hash = new Bun.CryptoHasher('sha256').update(await Bun.file(wasmPath).bytes()).digest('hex');
-    await Bun.write(`${wasmPath}.hash.txt`, `${hash}\n`);
-
-    const entry = toConnectorEntry(connector, wasmName, hash);
-    const entries = [...releasedEntries, entry].sort((left, right) => left.name.localeCompare(right.name));
-    await Bun.write(connectorListPath, `${JSON.stringify(entries, null, 4)}\n`);
-
-    const assets = [wasmPath, `${wasmPath}.hash.txt`, connectorListPath];
 
     if (isDryRun) {
-        console.log(`Would release ${connector.tag} with ${assets.join(', ')}`);
-        console.log(await Bun.file(connectorListPath).text());
+        console.log(`Would add ${connectorListName} to ${release.tagName}:\n${connectorList}`);
 
-        return entry;
+        return;
     }
 
-    // releases/latest/download/connectors.json always gives the list of the newest release
-    await $`gh release create ${connector.tag} --title ${connector.tag} --generate-notes --latest ${assets}`;
-
-    return entry;
+    const connectorListPath = join('.open-iga', connectorListName);
+    await Bun.write(connectorListPath, connectorList);
+    await $`gh release upload ${release.tagName} ${connectorListPath} --clobber`;
+    await $`gh release edit ${release.tagName} --latest`;
 };
 
-const releasedEntries: ConnectorEntry[] = [];
-const unreleasedConnectors: Connector[] = [];
+const connectors = await readConnectors();
+let newestTag: string | undefined;
 
-for await (const manifestPath of new Glob('{sink,source}-connectors/*/package.json').scan()) {
-    const connector = await readConnector(manifestPath);
-    const releasedEntry = await getReleasedEntry(connector);
-
-    if (releasedEntry) {
+for (const connector of connectors) {
+    if (await isReleased(connector.tag)) {
         console.log(`Skipping ${connector.tag}: already released`);
-        releasedEntries.push(releasedEntry);
         continue;
     }
 
-    unreleasedConnectors.push(connector);
+    await createRelease(connector);
+    newestTag = connector.tag;
 }
 
-for (const connector of unreleasedConnectors) {
-    releasedEntries.push(await releaseConnector(connector, releasedEntries));
+if (isDryRun && newestTag) {
+    console.log(`Would add ${connectorListName} to ${newestTag} and mark it as latest`);
+} else {
+    await publishConnectorList(connectors, newestTag);
 }
