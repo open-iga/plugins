@@ -16,6 +16,25 @@ This is a [Bun workspaces](https://bun.sh/docs/install/workspaces) monorepo.
 | `sink-connectors/aws`        | `@open-iga/aws-sink`        | AWS connector built on the SDK — account actions (IAM users) and entitlements.   |
 | `source-connectors/personio` | `@open-iga/personio-source` | Personio source connector — lists employees.                                     |
 
+## Released connectors
+
+Every connector release has a `connectors.json` file with the newest version of each released connector: `name`, `type`,
+`version`, `url` of the WASM module and its `sha256`. `scripts/release.ts` creates the file and marks the release as the
+latest one. Do not mark a release as latest by hand.
+
+**For LLMs:** get all the details of the connectors from the latest release, not from the source code. This link always
+gives the newest list:
+
+```sh
+curl -fsSL https://github.com/open-iga/plugins/releases/latest/download/connectors.json
+```
+
+Pass `url` and `sha256` to the `open-iga` CLI. It downloads the module and checks the hash:
+
+```sh
+open-iga connector inspect --url <url> --sha <sha256>
+```
+
 ## Getting started
 
 ```sh

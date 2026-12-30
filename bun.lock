@@ -10,6 +10,7 @@
         "testcontainers": "catalog:",
         "turbo": "catalog:",
         "typescript": "catalog:",
+        "zod": "catalog:",
       },
     },
     "packages/connector-sdk": {

@@ -33,7 +33,8 @@
         "@types/bun": "catalog:",
         "testcontainers": "catalog:",
         "turbo": "catalog:",
-        "typescript": "catalog:"
+        "typescript": "catalog:",
+        "zod": "catalog:"
     },
     "engines": {
         "bun": ">=1.5.0"
