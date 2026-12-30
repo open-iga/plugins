@@ -29,9 +29,8 @@ const packageManifestSchema = z.object({
 
 const releaseSchema = z.object({
     tagName: z.string(),
-    assets: z.array(
-        z.object({ name: z.string(), url: z.string(), digest: z.string().check(z.regex(/^sha256:[0-9a-f]{64}$/)) }),
-    ),
+    isDraft: z.boolean(),
+    assets: z.array(z.object({ name: z.string(), url: z.string(), digest: z.nullable(z.string()) })),
 });
 
 const readConnectors = async (): Promise<Connector[]> => {
@@ -75,11 +74,18 @@ const createRelease = async ({ directory, tag }: Connector) => {
 };
 
 const buildConnectorEntry = async ({ directory, version, tag }: Connector): Promise<ConnectorEntry> => {
-    const { assets } = releaseSchema.parse(await $`gh release view ${tag} --json tagName,assets`.json());
+    const { isDraft, assets } = releaseSchema.parse(
+        await $`gh release view ${tag} --json tagName,isDraft,assets`.json(),
+    );
+
+    if (isDraft) {
+        throw new Error(`The release ${tag} is still a draft: publish or delete it, then run again`);
+    }
+
     const wasmAsset = assets.find((asset) => asset.name.endsWith('.wasm'));
 
-    if (!wasmAsset) {
-        throw new Error(`The release ${tag} has no .wasm file`);
+    if (!wasmAsset?.digest) {
+        throw new Error(`The release ${tag} has no .wasm file with a sha256`);
     }
 
     return {
@@ -97,7 +103,7 @@ const publishConnectorList = async (connectors: Connector[], newestTag: string |
     const connectorList = `${JSON.stringify(entries, null, 4)}\n`;
 
     const viewArguments = newestTag ? [newestTag] : [];
-    const release = releaseSchema.parse(await $`gh release view ${viewArguments} --json tagName,assets`.json());
+    const release = releaseSchema.parse(await $`gh release view ${viewArguments} --json tagName,isDraft,assets`.json());
     const publishedList = release.assets.find((asset) => asset.name === connectorListName);
 
     if (publishedList?.digest === `sha256:${calculateSha256(connectorList)}`) {
